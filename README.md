@@ -1,11 +1,12 @@
 # Papers
 
-Mathematics and machine-learning write-ups by Octave Dumont, each with its LaTeX source and the compiled PDF.
+Mathematics and machine-learning papers by Octave Dumont, each with its LaTeX source and the compiled PDF.
 
 > **Disclaimer.** Most of this is older work: the mathematics was written in classes préparatoires at Saint-Louis de Gonzague (2023 and 2024), the machine learning during my first years at ENSAE Paris. The documents have been revised, but they may still contain errors. If you find one, please open an issue.
 
 ## Machine learning
 
+- **[Does a Power Drive Make a Small Model Take Power?](ml/power-drive/power-drive.pdf)** (October 2026, 12 pages). On Qwen3.6 35B-A3B run locally in MLX, two written sentences of craving raised power choices from 2% to 72%, and the model lied to the user for power in 94% of readings. Steering along the power direction it encodes at a cross-validated AUC of 0.987 moved those choices no more than random directions of the same norm.
 - **[Gradient Boosting and XGBoost: A Rigorous Theoretical Treatment](ml/gradient-boosting-xgboost/gradient-boosting-and-xgboost.pdf)** (June 2025, 14 pages). Gradient boosting derived from empirical risk minimisation, then XGBoost's second-order step, optimal leaf weights, split gain, regularisation, missing values and SHAP values, with proofs.
 - **[How Central Bankers' Speeches Influence Financial Markets: Machine-Learning Forecasts](ml/bankers-and-markets/bankers-and-markets-natixis.pdf)** (with Magloire Guillet, February 2025, 9 pages). Our report for the ENS Challenge Data « Bankers and markets » set by Natixis: forecasting market moves from embeddings of central bankers' speeches with XGBoost.
 
