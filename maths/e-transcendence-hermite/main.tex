@@ -1,0 +1,195 @@
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\frenchsetup{StandardLists=true}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{stmaryrd}
+\usepackage{geometry}
+\geometry{hmargin=2.5cm,vmargin=2.2cm}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={Transcendance du nombre e : la démonstration d'Hermite},pdfauthor={Octave Dumont}}
+
+\theoremstyle{plain}
+\newtheorem{theoreme}{Théorème}
+\newtheorem{lemme}{Lemme}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\ent}[2]{\llbracket #1\,;#2\rrbracket}
+
+\title{Transcendance du nombre $e$ :\\ la démonstration d'Hermite}
+\author{Octave Dumont -- EC1A Saint-Louis de Gonzague}
+\date{Février 2023}
+
+\begin{document}
+\maketitle
+
+\begin{theoreme}[Hermite, 1873]\label{thm:e}
+Le nombre $e=\exp(1)$ est transcendant : aucun polynôme non nul à coefficients rationnels ne s'annule en $e$.
+\end{theoreme}
+
+Le théorème de Lindemann-Weierstrass (1885) étend ce résultat aux exponentielles de nombres algébriques ; ce document démontre le cas de $e$, en suivant la méthode d'Hermite. On construit, à partir d'un éventuel polynôme annulateur de $e$, un entier $J$ qui serait à la fois non nul, minoré par $(p-1)!$ et majoré par une quantité géométrique en $p$, ce qui est impossible pour $p$ premier assez grand.
+
+\section{Une intégrale associée à un polynôme}
+
+Soit $f\in\R[X]$ de degré $d$. On définit pour tout réel $t\geq 0$, d'après la continuité sur $\R$ de $x\mapsto e^{t-x}f(x)$,
+\begin{equation}\label{eq:I}
+  I(t)=\int_{0}^{t}e^{t-x}f(x)\dd x .
+\end{equation}
+
+\begin{lemme}\label{lem:somme}
+Pour tout réel $t\geq 0$,
+\begin{equation}\label{eq:Isomme}
+  I(t)=\sum_{k=0}^{d}\Big(e^{t}f^{(k)}(0)-f^{(k)}(t)\Big).
+\end{equation}
+\end{lemme}
+
+\begin{proof}
+Soit $u(x)=-e^{t-x}$ ; on a $u'(x)=e^{t-x}$, d'où $I(t)=\int_0^t u'(x)f(x)\dd x$. En intégrant par parties, les fonctions $u$ et $f$ étant $C^1$ sur $[0;t]$,
+\begin{equation}\label{eq:ipp}
+  I(t)=\Big[u(x)f(x)\Big]^t_0-\int_{0}^{t}u(x)f'(x)\dd x=e^{t}f(0)-f(t) + \int_{0}^{t}e^{t-x}f'(x)\dd x .
+\end{equation}
+Pour $k\in\N$, notons $I_k(t)=\int_0^t e^{t-x}f^{(k)}(x)\dd x$, de sorte que $I_0=I$. La relation \eqref{eq:ipp}, appliquée au polynôme $f^{(k)}$, donne $I_k(t)=e^tf^{(k)}(0)-f^{(k)}(t)+I_{k+1}(t)$. Comme $f^{(d+1)}=0$, on a $I_{d+1}(t)=0$, et la somme de ces égalités pour $k\in\ent{0}{d}$ se télescope :
+\[
+  I(t)=I_0(t)-I_{d+1}(t)=\sum_{k=0}^{d}\big(I_k(t)-I_{k+1}(t)\big)=\sum_{k=0}^{d}\Big(e^tf^{(k)}(0)-f^{(k)}(t)\Big). \qedhere
+\]
+\end{proof}
+
+Sachant que $f(x)=\sum_{j=0}^{d}\alpha_jx^j$, on pose $F:x\mapsto\sum_{j=0}^{d}|\alpha_j|x^j$, le polynôme dont les coefficients sont les valeurs absolues de ceux de $f$.
+
+\begin{lemme}\label{lem:majoration}
+Pour tout réel $t\geq 0$,
+\begin{equation}\label{eq:majI}
+  |I(t)|\leq t\,e^{t}F(t).
+\end{equation}
+\end{lemme}
+
+\begin{proof}
+Soit $x\in[0;t]$. Par inégalité triangulaire, $|f(x)|\leq\sum_{j}|\alpha_j|x^j=F(x)$. Les coefficients de $F$ sont positifs, donc $F$ est croissante sur $\R_+$ et $F(x)\leq F(t)$. De plus $t-x\leq t$, donc par croissance de l'exponentielle $0< e^{t-x}\leq e^{t}$. Ainsi $0\leq e^{t-x}|f(x)|\leq e^tF(t)$, et par inégalité triangulaire et croissance de l'intégrale,
+\[
+  |I(t)|\leq\int_{0}^{t}e^{t-x}|f(x)|\dd x\leq\int_0^t e^tF(t)\dd x=t\,e^{t}F(t). \qedhere
+\]
+\end{proof}
+
+\section{Hypothèse du raisonnement par l'absurde}
+
+On suppose que $e$ n'est pas transcendant : il existe $Q\in\Q[X]$ non nul tel que $Q(e)=0$. Quitte à multiplier $Q$ par le produit des dénominateurs de ses coefficients, on peut supposer $Q\in\Z[X]$. Quitte à diviser $Q$ par la plus grande puissance de $X$ qui le divise, ce qui est permis car $e\neq 0$, on peut supposer que son coefficient constant est non nul. On note donc
+\begin{equation}\label{eq:Q}
+  Q(e)=\sum_{i=0}^{n}q_ie^{i}=0,\qquad (q_0,\dots,q_n)\in\Z^{n+1},\quad q_0\neq 0 .
+\end{equation}
+On a $n\geq 1$, car un polynôme constant non nul ne s'annule pas.
+
+Soit $p$ un nombre premier tel que $p>n$ et $p>|q_0|$ ; il en existe d'arbitrairement grands, l'ensemble des nombres premiers étant infini. On pose $m=(n+1)p-1$ et le polynôme $f$ suivant, de degré $m$, à coefficients entiers, défini pour tout réel $x$ par
+\begin{equation}\label{eq:f}
+  f(x)=x^{p-1}\prod_{i=1}^{n}(x-i)^p .
+\end{equation}
+Dans la suite de la preuve, $I$ désigne l'intégrale \eqref{eq:I} associée à ce polynôme $f$, et $F$ le polynôme associé à $f$ comme au lemme~\ref{lem:majoration}.
+
+\section{Étude de la valeur d'une somme \texorpdfstring{$J$}{J}}
+
+En gardant les notations $n$ et $q_i$ de \eqref{eq:Q}, on pose
+\begin{equation}\label{eq:J}
+  J=\sum_{i=0}^{n}q_iI(i).
+\end{equation}
+
+\begin{proposition}\label{prop:J}
+\begin{equation}\label{eq:Jsomme}
+  J=-\sum_{k=0}^{m}\sum_{i=0}^{n}q_if^{(k)}(i).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+D'après le lemme~\ref{lem:somme}, appliqué avec $d=\deg(f)=m$,
+\[
+  J=\sum_{i=0}^{n}q_i\sum_{k=0}^{m}\Big(e^if^{(k)}(0)-f^{(k)}(i)\Big)
+   =\Big(\sum_{i=0}^{n}q_ie^i\Big)\Big(\sum_{k=0}^{m}f^{(k)}(0)\Big)-\sum_{i=0}^{n}q_i\sum_{k=0}^{m}f^{(k)}(i).
+\]
+Or, par hypothèse, $\sum_{i=0}^{n}q_ie^i=0$, donc le premier terme est nul, d'où le résultat.
+\end{proof}
+
+\section{Caractérisation des \texorpdfstring{$f^{(k)}(i)$}{dérivées de f aux entiers}}
+
+\begin{lemme}\label{lem:derivees}
+Soient $k\in\ent{0}{m}$ et $i\in\ent{0}{n}$.
+\begin{enumerate}
+  \item Si $k<p-1$, alors $f^{(k)}(i)=0$.
+  \item Si $k=p-1$, alors $f^{(p-1)}(i)=0$ pour $i\geq 1$, et
+  \begin{equation}\label{eq:fp0}
+    f^{(p-1)}(0)=(p-1)!\,(-1)^{np}(n!)^p .
+  \end{equation}
+  \item Si $k\geq p$, alors $f^{(k)}(i)$ est un entier divisible par $p!$.
+\end{enumerate}
+\end{lemme}
+
+\begin{proof}
+\emph{Points 1 et 2.} Soient $a\in\R$, $r\in\N^*$ et $g$ un polynôme. D'après la formule de Leibniz,
+\[
+  \big((x-a)^rg\big)^{(k)}=\sum_{j=0}^{k}\binom{k}{j}\big((x-a)^r\big)^{(j)}g^{(k-j)},
+\]
+et $\big((x-a)^r\big)^{(j)}=r(r-1)\cdots(r-j+1)(x-a)^{r-j}$ s'annule en $a$ pour $j<r$. Donc si $k<r$, tous les termes s'annulent en $a$ : le facteur $(x-a)^r$ ne disparaît pas après $k$ dérivations. Or $0$ est racine de $f$ d'ordre $p-1$, et chaque $i\in\ent{1}{n}$ est racine de $f$ d'ordre $p$. Ainsi $f^{(k)}(0)=0$ pour $k<p-1$, et $f^{(k)}(i)=0$ pour $k<p$ et $i\geq 1$, ce qui donne le point 1 et la première partie du point 2.
+
+Pour calculer $f^{(p-1)}(0)$, soient $u:x\mapsto x^{p-1}$ et $v:x\mapsto\prod_{i=1}^{n}(x-i)^p$, deux fonctions polynômes donc $C^\infty$ sur $\R$. D'après la formule de Leibniz,
+\begin{equation}\label{eq:leibniz}
+  f^{(p-1)}(x)=(uv)^{(p-1)}(x)=\sum_{j=0}^{p-1}\binom{p-1}{j}u^{(j)}(x)v^{(p-1-j)}(x).
+\end{equation}
+Or $u^{(j)}:x\mapsto (p-1)(p-2)\cdots(p-j)\,x^{p-1-j}$ (par récurrence immédiate) s'annule en $0$ pour $j<p-1$, et $u^{(p-1)}=(p-1)!$. Donc
+\[
+  f^{(p-1)}(0)=(p-1)!\,v(0)=(p-1)!\prod_{i=1}^{n}(-i)^p=(p-1)!\,(-1)^{np}\Big(\prod_{i=1}^{n}i\Big)^p=(p-1)!\,(-1)^{np}(n!)^p .
+\]
+
+\emph{Point 3.} Le polynôme $f$ est à coefficients entiers : $f=\sum_{j=0}^{m}c_jX^j$ avec $c_j\in\Z$. Pour $k\geq p$,
+\[
+  f^{(k)}=\sum_{j=k}^{m}c_j\,\frac{j!}{(j-k)!}\,X^{j-k}=k!\sum_{j=k}^{m}c_j\binom{j}{k}X^{j-k}.
+\]
+Évalué en un entier $i$, ce polynôme prend une valeur dans $k!\,\Z$, et $k!\,\Z\subset p!\,\Z$ car $p!$ divise $k!$.
+\end{proof}
+
+\begin{proposition}\label{prop:minoration}
+$J$ est un entier non nul divisible par $(p-1)!$. En particulier, $|J|\geq (p-1)!$.
+\end{proposition}
+
+\begin{proof}
+On découpe la somme \eqref{eq:Jsomme} selon les trois cas du lemme~\ref{lem:derivees}. Les termes $k<p-1$ sont nuls, le terme $k=p-1$ se réduit à $-q_0f^{(p-1)}(0)$, et les termes $k\geq p$ sont des entiers multiples de $p!$. Il existe donc $N\in\Z$ tel que
+\begin{equation}\label{eq:Jdecomp}
+  J=-q_0\,(p-1)!\,(-1)^{np}(n!)^p+p!\,N,
+  \qquad\text{soit}\qquad
+  \frac{J}{(p-1)!}=-(-1)^{np}q_0(n!)^p+pN\in\Z .
+\end{equation}
+Le nombre premier $p$ ne divise pas $q_0$, car $0<|q_0|<p$. Il ne divise pas non plus $n!$, produit d'entiers compris entre $1$ et $n<p$. D'après le lemme d'Euclide, $p$ ne divise pas $q_0(n!)^p$, donc ne divise pas l'entier $J/(p-1)!$. Cet entier est donc non nul, et $|J|\geq(p-1)!$.
+\end{proof}
+
+\section{Majoration de \texorpdfstring{$J$}{J} et conclusion}
+
+\begin{proposition}\label{prop:majoration}
+Il existe deux constantes $A$ et $B$, qui ne dépendent que de $Q$, telles que $|J|\leq A\,B^{p}$ pour tout nombre premier $p$ choisi comme ci-dessus.
+\end{proposition}
+
+\begin{proof}
+D'après le lemme~\ref{lem:majoration}, $|J|\leq\sum_{i=0}^{n}|q_i|\,|I(i)|\leq\sum_{i=0}^{n}|q_i|\,i\,e^{i}F(i)\leq n\,e^nF(n)\sum_{i=0}^{n}|q_i|$, car $F$ est croissante sur $\R_+$.
+
+Majorons $F(n)$. Si $g=\sum a_jX^j$ et $h=\sum b_jX^j$, le coefficient de $X^l$ dans $gh$ vérifie $\big|\sum_j a_jb_{l-j}\big|\leq\sum_j|a_j||b_{l-j}|$ : le polynôme des valeurs absolues des coefficients d'un produit est majoré, coefficient par coefficient, par le produit des polynômes des valeurs absolues. Celui de $x-i$ étant $x+i$, on obtient pour $x\geq 0$
+\[
+  F(x)\leq x^{p-1}\prod_{i=1}^{n}(x+i)^p,\qquad\text{d'où}\qquad F(n)\leq n^{p-1}(2n)^{np}\leq (2n)^{(n+1)p}.
+\]
+On conclut avec $A=n\,e^n\sum_{i=0}^{n}|q_i|$ et $B=(2n)^{n+1}$.
+\end{proof}
+
+\begin{proof}[Démonstration du théorème~\ref{thm:e}]
+D'après les propositions~\ref{prop:minoration} et~\ref{prop:majoration}, pour tout nombre premier $p>\max(n,|q_0|)$,
+\[
+  (p-1)!\leq|J|\leq A\,B^p,\qquad\text{soit}\qquad 1\leq AB\cdot\frac{B^{p-1}}{(p-1)!}.
+\]
+Or $B^{k}/k!\to 0$ quand $k\to+\infty$, car c'est le terme général de la série convergente de somme $e^{B}$. Le membre de droite tend donc vers $0$ quand $p$ tend vers $+\infty$, et l'inégalité est fausse pour $p$ premier assez grand. Un tel $p$ existe puisque l'ensemble des nombres premiers est infini. C'est absurde : aucun polynôme non nul à coefficients rationnels ne s'annule en $e$, donc $e$ est transcendant.
+\end{proof}
+
+
+\end{document}

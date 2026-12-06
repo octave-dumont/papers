@@ -1,0 +1,85 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath, nccmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{ragged2e}\usepackage{geometry}
+\geometry{hmargin=2.5cm,vmargin=1.5cm}
+\title{Étude de composées n-ièmes de la fonction $\ln$ et de séries les faisant intervenir}
+\author{Octave Dumont \bigg- EC1A Saint-Louis de Gonzague}
+\date{Février 2023}
+
+\begin{document}
+\maketitle
+\section{Remarques et formalités préalables}
+
+On définit la composée n-ième d'une fonction f par elle même de la façon suivante:
+$$
+f \circ_n f = \left\{
+    \begin{array}{ll}
+        f \circ (f \circ_{n-1} f) & \mbox{si } n \in \mathbb{N}^* \\
+        f & \mbox{si}\; n=0
+    \end{array}
+\right.
+$$\\
+Ce document vise à étudier la divergence des séries de la forme (avec $n$ entier naturel): $$\displaystyle\sum\dfrac{1}{k\cdot \prod\limits_{i=0}^{n}\ln\circ_i \ln(k)}$$
+\section{Etude de l'ensemble de définition de $\ln \circ_n \ln$}
+$\forall n \in \mathbb{N}, P_n: (\ln \circ_n \ln)\circ(\exp \circ_n \exp)=Id$
+\\
+\underline{Initialisation:} \\ $(\ln \circ_0\ln)\circ(\exp \circ_0 \exp)=\ln(\exp)=Id$ donc $P_0$ est vraie.\\
+\underline{Hérédité:} \\ Soit $n \in \mathbb{N}$ tel que $P_n$ est vraie. \\ $(\ln\circ_{n+1}\ln)\circ(\exp \circ_{n+1} \exp)=\ln(((\ln \circ_n \ln)\circ(\exp \circ_n \exp))\circ(\exp))=\ln\circ (Id \circ \exp)=\ln(\exp)=Id$ car $Id\circ \exp=\exp$ et par hypothèse de récurrence.\\
+Donc $\forall n \in \mathbb{N}, P_n \implies P_{n+1}$, or $P_0$ vraie, donc par récurrence:
+\\ \\ $$\textbf{(A) :}    \;\;\forall n \in \mathbb{N}, (\ln \circ_n \ln)\circ(\exp \circ_n \exp)=Id$$ \\ \\
+$\forall n \in \mathbb{N}^*, P_n: (\ln \circ_n \ln)$ définie sur $]\exp \circ_n \exp(0));+\infty[$ et à valeurs dans $\mathbb{R}_+^*$ sur cet intervalle.
+\\ 
+\underline{Initialisation:} \\ $\forall x>\exp(\exp(0))$, par croissance de $\ln$, on a $\ln(x)>1$ donc $\ln\circ_1\ln$ est définie sur $]\exp \circ_1 \exp(0));+\infty[$ et à valeurs dans $\mathbb{R}_+^*$. Donc $P_0$ vraie.\\
+\underline{Hérédité:} \\ Soit $n \in \mathbb{N}^*$ tel que $P_n$ est vraie. \\ 
+Soit $x>\exp \circ_{n+1} \exp(0)$, par hypothèse de récurrence $(\ln \circ_n \ln)(x)$ est défini car $\exp(y)>y$ pour y réel. \\ Par croissance stricte du logarithme, $(\ln\circ_{n}\ln)(x)>(\ln\circ_{n}\ln)\circ(\exp \circ_{n+1} \exp(0))=Id(\exp(0))=1$ d'après \textbf{(A)}, donc pour tout $x>\exp \circ_{n+1} \exp(0)$, $\ln((\ln\circ_{n}\ln)(x))$ est définie et à valeurs dans $\mathbb{R}_+^*$  par application de $\ln$. 
+\\ Donc $\forall n \in \mathbb{N}^*, P_n \implies P_{n+1}$, or $P_1$ vraie, donc par récurrence et comme $\ln=\ln\circ_0 \ln$ réalise une bijection de $]\exp(0);+\infty[$ dans $\mathbb{R}^*_+$:
+\\ \\ $$\textbf{(B):} \;\forall n \in \mathbb{N}, (\ln \circ_n \ln)\; \text{est définie sur} \;]\exp \circ_n \exp(0);+\infty[\; \text{et à valeurs dans} \;\mathbb{R}_+^*\; \text{sur cet intervalle.}$$
+
+
+\section{Etude de la dérivée de $\ln \circ_n \ln$}
+$\forall n \in \mathbb{N}^*, P_n: \ln \circ_n \ln$ est dérivable sur son ensemble de définition $D_n=]\exp \circ_n \exp(0));+\infty[$ avec $$(\ln \circ_n \ln)'(x)=\dfrac{1}{x\cdot \prod\limits_{i=0}^{n-1}\ln\circ_i \ln(x)}$$
+\\
+\underline{Initialisation:} \\ $\ln\circ \ln$ est dérivable sur $D_1$ car à valeurs dans $\mathbb{R}_+^*$ et car $\ln$ est dérivable sur $]exp(exp(0));+\infty[$. 
+\\$\forall x>\exp(\exp(0))$, $(\ln \circ \ln)'(x)=\dfrac{\dfrac{1}{x}}{\ln(x)}=\dfrac{1}{x\cdot \ln(x)}$ donc $P_1$ est vraie. \\
+\underline{Hérédité:} \\ Soit $n \in \mathbb{N}^*$ tel que $P_n$ est vraie. \\ 
+\\
+$\ln\circ_{n+1} \ln$ est à valeurs dans $\mathbb{R}_+^*$ d'après \textbf{(B)}, et comme $D_{n+1}\subset D_n$, $\ln\circ_{n}\ln$ est dérivable sur $D_{n+1}$ par hypothèse de récurrence, d'où $\ln\circ_{n+1} \ln$ dérivable sur $D_{n+1}$. \\
+$(\ln \circ_{n+1} \ln)'(x)=(\ln\circ(\ln\circ_n \ln))'(x)=\dfrac{(\ln \circ_n \ln)'(x)}{(\ln \circ_n \ln)(x)}=\dfrac{1}{x\cdot \bigg(\prod\limits_{i=0}^{n-1}\ln\circ_i \ln(x)\bigg)\cdot \ln\circ_n \ln(x)}=\dfrac{1}{x\cdot \prod\limits_{i=0}^{n}\ln\circ_i \ln(x)}$
+\\ Donc $\forall n \in \mathbb{N}^*, P_n \implies P_{n+1}$, or $P_1$ vraie, donc par récurrence:
+\\ \\ $$\textbf{(C):} \; \forall n \in \mathbb{N}^*, (\ln \circ_n \ln)\;\text{est dérivable sur } \;](\exp \circ_n \exp)(0);+\infty[\;\text{avec} \;(\ln \circ_n \ln)'(x)=\dfrac{1}{x\cdot \prod\limits_{i=0}^{n-1}\ln\circ_i \ln(x)}$$.
+
+
+\section{Etude de la divergence des séries en question}
+Soit $n \in \mathbb{N}^*$, on pose :
+$$\lambda_n=(\exp \circ_n \exp)(0)\;\text{ et}\; f_n\,:\,\left\{
+    \begin{array}{lll}
+        \left]\lambda_n;+\infty\right[ \longrightarrow \mathbb{R}_+^* \\
+        \\
+        x \longrightarrow (\ln \circ_n \ln)(x)
+    \end{array}
+\right.
+$$ \\ 
+\\
+D'après \textbf{(C)}, $f_n$ est dérivable et $f_n'$ strictement décroissante comme inverse d'une fonction strictement croissante (en tant que produit de fonctions strictement croissantes et positives).\\\\
+Soit $k\in(\mathbb{N}\cap D_{f_n})$, on a alors $$k\leq x \leq k+1 \Longleftrightarrow f_n'(k)\geq f_n'(x) \geq f_n'(k+1)$$
+\\ Par inégalité des accroissements finis, $$f_n'(k+1)\leq\dfrac{f_n(k+1)-f_n(k)}{k+1-k}\leq f_n'(k)$$ \\
+donc $$\ln\circ_n \ln(k+1)-\ln \circ_n \ln(k) \leq \dfrac{1}{k\cdot \displaystyle\prod_{i=0}^{n-1}\ln\circ_i \ln(k)}$$
+D'où par somme, avec p un entier naturel $\geq \lambda_n$,
+\\ $$\sum\limits_{k=\lceil \lambda_n\rceil}^p \ln\circ_n \ln(k+1)-\sum\limits_{k=\lceil \lambda_n\rceil}^p \ln\circ_n \ln(k) \leq \sum\limits_{k=\lceil \lambda_n\rceil}^p \left(\dfrac{1}{k\cdot \displaystyle \prod_{i=0}^{n-1}\ln\circ_i \ln(k)}\right)$$
+\newpage
+\\ \\Par télescopage, on a:
+\\  $$\textbf{(D):} \; \forall n \in \mathbb{N}^*, \forall p\geq \lambda_n\in \mathbb{N}^*, \ln\circ_n \ln(p+1)-\ln\circ_n \ln(\lceil \lambda_n\rceil)\leq \sum\limits_{k=\lceil \lambda_n\rceil}^p \left(\dfrac{1}{k\cdot \displaystyle\prod\limits_{i=0}^{n-1}\ln\circ_i \ln(k)}\right)$$
+\\\\
+Par récurrence triviale de compositions,$\;\forall n \in \mathbb{N}^*, \lim\limits_{p \rightarrow +\infty}\ln\circ_n \ln(p+1)=+\infty$. \\ Par minoration obtenue en \textbf{(D)}, comme $\ln\circ_n \ln(\lceil \lambda_n\rceil)$ est une constante on a:
+\\ \\ $$\textbf{(E) : } \;\forall n \in \mathbb{N}^*,\sum\left(\dfrac{1}{k\cdot \prod\limits_{i=0}^{n-1}\ln\circ_i \ln(k)}\right)\;\; \text{diverge vers} \; +\infty \text{, avec } k \geq\lceil \lambda_n\rceil\text{.}$$.
+
+\section{Conclusions et intérêts du résultat obtenu}
+
+\hspace{\parindent}L'étude d'une telle série permet de témoigner de la lenteur de divergence du logarithme népérien. En effet, le passage à une puissance même très faiblement supérieure à 1 du dénominateur fait converger la série, par somme de Riemann, alors que la multiplication par des composées de $\ln$ n'a jamais le même effet. \\\\ 
+\hspace{\parindent}Cette étude permet de plus d'interroger la notion d'infini, et de montrer les limites de notre appréhension de celle-ci: la lenteur de croissance de telles séries rend quasi-impossible la compréhension intuitive de leur divergence.
+\\\\ 
+\hspace{\parindent}Enfin, le travail sur les composées n-ième ouvre des pistes de réflexion sur la possibilité de trouver des formules générales de n-composition de fonctions bijectives sur leur ensemble de définition, ainsi que de leur dérivée. De telles réflexions sont importantes notamment dans l'étude de suites définies par récurrence, qui présentent en fait une n-composition de leur fonction de récurrence pour obtenir le terme $u_n$. 
+\end{document}

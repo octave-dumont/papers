@@ -1,0 +1,313 @@
+\documentclass[12pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{stmaryrd}
+\usepackage{mathrsfs}
+\usepackage{fancyhdr}
+\usepackage[many]{tcolorbox}
+\tcbset{
+    sharp corners,
+    colback = white,
+    before skip = 0.2cm,
+    after skip = 0.5cm
+}
+\newtcolorbox{boxA}{
+    boxrule = 1pt,
+    colframe = black
+}
+\usepackage[french]{babel}
+\frenchsetup{StandardLists=true}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={Démonstrations},pdfauthor={Octave Dumont}}
+
+\pagestyle{fancy}
+\setlength{\headheight}{20pt}
+\lhead{Démonstrations}
+\rhead{ECS}
+
+\theoremstyle{plain}
+\newtheorem{theoreme}{Théorème}
+\newtheorem{lemme}{Lemme}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Définition}
+\newtheorem*{conjecture}{Conjecture}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\ent}[2]{\llbracket #1\,;#2\rrbracket}
+\newcommand{\jeu}{\mathrm{jeu}}
+
+\title{\Huge Démonstrations\\[6pt] \large Infinité des nombres premiers, suite énumérante,\\ développement décimal, problème de Josèphe}
+\author{Octave Dumont -- Saint-Louis de Gonzague EC1A}
+\date{Juin 2023}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\section{L'infinité des nombres premiers}
+
+\begin{lemme}\label{lem:diviseur}
+Tout entier $q\geq2$ admet un diviseur premier.
+\end{lemme}
+
+\begin{proof}
+L'ensemble des diviseurs de $q$ strictement supérieurs à $1$ contient $q$, donc il est non vide et admet un plus petit élément $d$. Si $d$ n'était pas premier, il aurait un diviseur $d'$ avec $1<d'<d$, qui diviserait aussi $q$ : c'est contraire à la minimalité de $d$. Donc $d$ est premier.
+\end{proof}
+
+\begin{theoreme}\label{thm:premiers}
+L'ensemble $\PP$ des nombres premiers est infini.
+\end{theoreme}
+
+\begin{proof}
+Supposons $\PP$ fini, c'est-à-dire qu'il existe un entier naturel $n$ tel que $|\PP|=n$. On peut alors noter $\PP=\{p_1,p_2,\dots,p_n\}$ avec $p_1<p_2<\dots<p_n$, et poser l'entier naturel suivant :
+\[
+  q=\prod_{i=1}^np_i+1 .
+\]
+Par factorisation, pour $k\in\ent{1}{n}$,
+\[
+  q=p_k\bigg(\prod_{\substack{1\leq i\leq n\\ i\neq k}}p_i+\frac{1}{p_k}\bigg),
+\]
+donc $q$ est un multiple de $p_k$ si et seulement si $\frac{1}{p_k}$ est entier. Or $0<\frac{1}{p_k}\leq\frac{1}{2}$ car $p_k\geq2$, donc $q$ n'est le multiple d'aucun des éléments de $\PP$, c'est-à-dire d'aucun nombre premier. Comme $2\in\PP$, on a $n\geq1$ et $q\geq3$ : c'est contraire au lemme~\ref{lem:diviseur}. On conclut par l'absurde : aucun entier ne peut compter le nombre d'éléments de $\PP$, donc cet ensemble est infini, i.e. il y a une infinité de nombres premiers.
+\end{proof}
+
+\newpage
+\section{Suite énumérante}
+
+Soit $(u_n)_{n\in\N^*}$ définie par $u_1 = 1$, $u_2=u_3=2$, $u_4=u_5=u_6=3$, etc. Elle prend une fois la valeur $1$, deux fois la valeur $2$, trois fois la valeur $3$ et ainsi de suite.
+
+\begin{proposition}\label{prop:enum}
+Pour tout $n\in\N^*$,
+\[
+  u_n=\left\lfloor\frac{1+\sqrt{8n-7}}{2}\right\rfloor,
+  \qquad\text{et}\qquad
+  u_n\underset{n\to+\infty}{\sim}\sqrt{2n}.
+\]
+\end{proposition}
+
+\begin{proof}
+On note, pour $k\in\N$, $S_k=\sum_{j=1}^kj=\frac{k(k+1)}{2}$, avec $S_0=0$. On remarque que $u_n=k$ si et seulement si $S_{k-1}+1\leq n\leq S_{k}$. En effet, si $n>S_{k-1}$, on a dépassé les $1+2+\dots+(k-1)$ premiers termes, donc on en est au moins à la $k$-ième valeur, et si $n\leq S_k$, on n'a pas dépassé les $1+2+\dots+k$ premiers termes, donc on n'en est pas encore à la $(k+1)$-ième. Pour $k\in\N^*$ et $n\in\N^*$,
+\begin{align*}
+  u_n=k&\iff\frac{k(k+1)}{2}\geq n\geq\frac{k(k-1)}{2}+1\\
+  &\iff k^2+k-2n\geq0\geq k^2-k-2(n-1)\\
+  &\iff \Big(k-\frac{-1+\sqrt{1+8n}}{2}\Big)\Big(k-\frac{-1-\sqrt{1+8n}}{2}\Big)\geq0\\
+  &\phantom{\iff{}}\text{et}\quad \Big(k-\frac{1+\sqrt{8n-7}}{2}\Big)\Big(k-\frac{1-\sqrt{8n-7}}{2}\Big)\leq0\\
+  &\iff \frac{-1+\sqrt{1+8n}}{2}\leq k\leq \frac{1+\sqrt{8n-7}}{2},
+\end{align*}
+en calculant les racines des deux trinômes, et car $k>0$ alors que $\frac{-1-\sqrt{1+8n}}{2}<0$ et $\frac{1-\sqrt{8n-7}}{2}\leq0$. Notons $a_n$ et $b_n$ les deux bornes obtenues. Comme $\sqrt{1+8n}>\sqrt{8n-7}$, on a $b_n-a_n=1-\frac{\sqrt{1+8n}-\sqrt{8n-7}}{2}<1$. L'entier $u_n$ appartient à $[a_n;b_n]$, et il vérifie $u_n\leq b_n<u_n+1$ puisque $b_n-u_n\leq b_n-a_n<1$ : c'est la partie entière de $b_n$, d'où la formule. On en déduit un équivalent simple, la partie fractionnaire étant bornée : $u_n\sim\frac{\sqrt{8n}}{2}=\sqrt{2n}$.
+\end{proof}
+
+\section{Développement décimal}
+
+\begin{definition}
+Soit $E={\ent{0}{9}}^{\N^*}$ l'ensemble des suites de chiffres. On pose
+\[
+  D:\left\{\begin{array}{rcl}
+     E&\longrightarrow& [0;1]  \\[2pt]
+     (d_i)_{i\geq1}& \longmapsto& \displaystyle\sum_{i=1}^{+\infty}\frac{d_i}{10^i}
+  \end{array}\right.
+\]
+\end{definition}
+
+On vérifie que $D$ est bien définie : étant donné des $d_i\in\ent{0}{9}$, on a pour tout entier naturel $n$ non nul
+\begin{equation}\label{eq:borne}
+  0\leq\sum_{i=1}^{n}\frac{d_i}{10^i}\leq\sum_{i=1}^{n}\frac{9}{10^i}\leq\sum_{i=1}^{+\infty}\frac{9}{10^i}=\frac{9}{10}\cdot\frac{1}{1-\frac{1}{10}}=1 .
+\end{equation}
+La série étant à termes positifs et ses sommes partielles majorées, elle converge, et sa somme appartient à $[0;1]$. On remarque d'ailleurs l'importance de définir $E$ tel quel : si les $d_i$ n'étaient pas majorés par $9$, on pourrait avoir $D((d_i)_{i\geq1})>1$, voire une série divergente, par exemple pour $d_i=10^i$.
+
+\subsection{Surjectivité et non-injectivité de \texorpdfstring{$D$}{D}}
+
+\begin{proposition}\label{prop:surj}
+L'application $D$ est surjective, mais n'est pas injective.
+\end{proposition}
+
+\begin{proof}
+Prenons $r\in[0;1]$. Si $r=1$, la suite de $E$ qui associe $9$ à chaque entier naturel non nul est un antécédent de $r$ par $D$, d'après \eqref{eq:borne}.
+
+Si $r\in[0;1[$, on découpe l'intervalle $[0;1[$ en $10$ intervalles $\left[\frac{k}{10};\frac{k+1}{10}\right[$, $k\in\ent{0}{9}$, et on réitère l'opération : au rang $n\geq1$, $[0;1[$ est découpé en $10^n$ intervalles de longueur $10^{-n}$, et $r$ appartient à exactement l'un d'eux, $\left[\frac{N_n}{10^n};\frac{N_n+1}{10^n}\right[$ avec $N_n=\lfloor10^nr\rfloor$. On pose $N_0=0$ et, pour $i\geq1$, $\lambda_i=N_i-10N_{i-1}$, le chiffre qui repère l'intervalle de rang $i$ dans celui de rang $i-1$. Avec $a=10^{i-1}r$, on a $10\lfloor a\rfloor\leq\lfloor10a\rfloor\leq10a<10\lfloor a\rfloor+10$, donc $\lambda_i\in\ent{0}{9}$ et $(\lambda_i)_{i\geq1}\in E$.
+
+On pose $r_n=\sum_{i=1}^n\frac{\lambda_i}{10^i}$. Par télescopage, $r_n=\sum_{i=1}^n\Big(\frac{N_i}{10^i}-\frac{N_{i-1}}{10^{i-1}}\Big)=\frac{N_n}{10^n}$, donc $r_n$ et $r$ appartiennent au même intervalle de longueur $10^{-n}$ et $|r-r_n|\leq10^{-n}$. Par passage à la limite, la série de terme général $\frac{\lambda_i}{10^i}$ converge vers $r$, ce qui donne la suite $(\lambda_i)\in E$ comme antécédent de $r$. Donc pour tout $r\in[0;1]$, il existe $(\lambda_i)_{i\geq1}\in E$ telle que $D((\lambda_i)_{i\geq1})=r$ : $D$ est une surjection.
+
+On prend $d_1=2$ et $d_i=9$ pour $i\geq2$. On a bien $(d_i)\in E$ et
+\[
+  D((d_i)_{i\geq1})=\sum_{i=1}^{+\infty}\frac{d_i}{10^i}=0{,}2+\sum_{i=2}^{+\infty}\frac{9}{10^i}=0{,}2+0{,}1=0{,}3 .
+\]
+En prenant $(\delta_i)_{i\geq1}$ avec $\delta_1=3$ et $\delta_i=0$ pour $i\geq2$, on a encore une suite de $E$ dont l'image par $D$ vaut $0{,}3$ : deux suites différentes ont la même image par $D$, donc $D$ n'est pas injective.
+\end{proof}
+
+Le lemme suivant montre que cet exemple décrit le seul défaut d'injectivité de $D$.
+
+\begin{lemme}\label{lem:unicite}
+Soient $(d_i)$ et $(e_i)$ deux suites distinctes de $E$, et $m$ le premier indice tel que $d_m\neq e_m$, avec $d_m<e_m$. Alors $D((d_i))\leq D((e_i))$, avec égalité si et seulement si $e_m=d_m+1$, et $d_i=9$ et $e_i=0$ pour tout $i>m$. En particulier, si $(d_i)$ ou $(e_i)$ ne contient ni $0$ ni $9$, alors $D((d_i))\neq D((e_i))$.
+\end{lemme}
+
+\begin{proof}
+Les termes d'indices $i<m$ se simplifient, et d'après \eqref{eq:borne},
+\[
+  D((e_i))-D((d_i))=\frac{e_m-d_m}{10^m}+\sum_{i>m}\frac{e_i-d_i}{10^i}\geq\frac{1}{10^m}-\sum_{i>m}\frac{9}{10^i}=\frac{1}{10^m}-\frac{1}{10^m}=0,
+\]
+car $e_m-d_m\geq1$ et $e_i-d_i\geq-9$. L'égalité impose l'égalité dans chacune de ces minorations, soit $e_m-d_m=1$ et $e_i-d_i=-9$, c'est-à-dire $d_i=9$ et $e_i=0$, pour tout $i>m$ ; la réciproque est le calcul de l'exemple ci-dessus.
+\end{proof}
+
+\subsection{Il n'existe pas de surjection de \texorpdfstring{$\N$}{N} sur \texorpdfstring{$[0;1]$}{[0;1]}}
+
+\begin{theoreme}[argument diagonal de Cantor]\label{thm:cantor}
+Il n'existe pas de surjection $\N\to[0;1]$ : l'intervalle $[0;1]$ n'est pas dénombrable.
+\end{theoreme}
+
+\begin{proof}
+Soit une application $\varphi:\N\rightarrow[0;1]$. Pour tout $n\in\N$, $\varphi(n)\in[0;1]$, donc d'après la surjectivité de $D$, il existe une suite $(d_{n,i})_{i\geq1}\in E$ telle que
+\[
+  \varphi(n)=\sum_{i=1}^{+\infty}\frac{d_{n,i}}{10^i} .
+\]
+On pose la suite $(\delta_i)_{i\geq1}\in E$ définie par $\delta_i=1$ si $d_{i-1,i}\neq1$, et $\delta_i=2$ sinon. Ainsi, pour tout $i\geq1$, $\delta_i\notin\{0,9,d_{i-1,i}\}$. Pour tout $n\in\N$, la suite $(\delta_i)$ diffère de la suite $(d_{n,i})_{i\geq1}$ au moins au rang $n+1$, et elle ne contient ni $0$ ni $9$ : d'après le lemme~\ref{lem:unicite}, en excluant $0$ et $9$, on a exclu les cas où deux suites différentes ont la même somme, donc
+\[
+  x=\sum_{i=1}^{+\infty}\frac{\delta_i}{10^i}\neq\varphi(n).
+\]
+Le réel $x\in[0;1]$ n'a donc pas d'antécédent par $\varphi$, quelle que soit cette application : il n'existe pas de surjection $\N\rightarrow[0;1]$.
+\end{proof}
+
+\subsection{Rationalité d'un réel et développement décimal}
+
+\begin{definition}
+On dit qu'une suite $(d_i)\in E$ est \emph{périodique à partir d'un certain rang} s'il existe $n\in\N$ et $p\in\N^*$ tels que $d_{i+p}=d_i$ pour tout $i>n$ ; $p$ est une période et $n+1$ le rang auquel débute la période.
+\end{definition}
+
+\begin{theoreme}\label{thm:rationnel}
+Un réel $x\in[0;1]$ est rationnel si et seulement s'il est l'image par $D$ d'une suite de chiffres périodique à partir d'un certain rang.
+\end{theoreme}
+
+\begin{proof}
+\emph{Sens direct.} Soit $x\in\Q\cap[0;1]$ : il existe $(a,q)\in\N\times\N^*$ tel que $x=\frac{a}{q}$. Si $x=1$, la suite constante égale à $9$ convient. Sinon $0\leq a<q$, et on pose la division décimale de $a$ par $q$ : $r_0=a$ et, pour $i\geq1$,
+\[
+  d_i=\Big\lfloor\frac{10\,r_{i-1}}{q}\Big\rfloor,\qquad r_i=10\,r_{i-1}-q\,d_i .
+\]
+Par récurrence, $r_i\in\ent{0}{q-1}$ est le reste de la division euclidienne de $10\,r_{i-1}$ par $q$, et $d_i\in\ent{0}{9}$ car $10\,r_{i-1}<10q$. Une récurrence immédiate donne aussi $x=\sum_{i=1}^{n}\frac{d_i}{10^i}+\frac{r_n}{q\,10^n}$ pour tout $n$, avec $0\leq\frac{r_n}{q\,10^n}<10^{-n}$, donc $D((d_i))=x$.
+
+Il y a au maximum $q$ restes différents, car les restes sont dans $\ent{0}{q-1}$. Parmi les $q+1$ restes $r_0,\dots,r_q$, au moins un reste $r_k$ se répète donc nécessairement à un rang $k'>k$. Dès lors, le reste $r_{k'}$ entraîne le même chiffre et le même reste qu'auparavant, car on divise toujours par $q$ : $d_{k'+1}=d_{k+1}$ et $r_{k'+1}=r_{k+1}$. Par récurrence, les restes et les chiffres sont périodiques de période $p=k'-k$ à partir du rang $k+1$, donc le développement décimal de $x$ est périodique.
+
+\emph{Réciproque.} Soit $x=D((d_i))$ avec $(d_i)$ périodique de période $p$ à partir du rang $n+1$. On regroupe les termes de la série, convergente et à termes positifs, par paquets consécutifs de $p$ termes, ce qui revient à extraire une sous-suite de ses sommes partielles. D'après la périodicité, $d_{i+kp}=d_i$ pour $i>n$ et $k\in\N$, donc
+\begin{align*}
+  x&=\sum_{i=1}^{n}\frac{d_i}{10^i}+\sum_{k=0}^{+\infty}\;\sum_{i=n+1}^{n+p}\frac{d_{i+kp}}{10^{i+kp}}
+   =\sum_{i=1}^{n}\frac{d_i}{10^i}+\sum_{i=n+1}^{n+p}\frac{d_i}{10^i}\sum_{k=0}^{+\infty}\frac{1}{(10^p)^k}\\
+   &=\sum_{i=1}^{n}\frac{d_i}{10^i}+\sum_{i=n+1}^{n+p}\frac{d_i}{10^i}\cdot\frac{10^p}{10^p-1} .
+\end{align*}
+Les $d_i$, $10^i$ et $10^p-1$ sont des entiers, ces deux derniers non nuls. Comme $(\Q,+,\times)$ est un corps, on a $x\in\Q$ par application de ses lois. Par double implication, on a montré l'équivalence recherchée.
+\end{proof}
+
+\newpage
+\section{Algorithme du « 1 sur 2 »}
+
+Soit $n\in\N^*$. On définit un jeu formé de $n$ participants autour d'une table, auxquels on attribue respectivement les numéros $1,2,\dots,n$. Le principe de ce jeu est le suivant : le numéro $1$ élimine le numéro $2$, puis le numéro d'après (le $3$) élimine celui qui lui succède (le $4$), et ainsi de suite. On considère que les joueurs forment une boucle : si on dépasse $n$, on recommence à $1$. Le jeu s'arrête quand il ne reste qu'un joueur, le gagnant, de numéro $\jeu(n)\in\ent{1}{n}$. Il s'arrête forcément, car à chaque étape on enlève un joueur et le nombre de joueurs initial est fini. On cherche à obtenir la valeur de $\jeu(n)$ selon $n$ ; ce jeu est connu sous le nom de problème de Josèphe, pour un pas de $2$.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{jeumaths4_00000.png}
+    \caption{Exemple du cas $n=10$ : on trouve $\jeu(10)=5$.}
+    \label{fig:exemple}
+\end{figure}
+
+Le jeu peut être modélisé par l'algorithme suivant :
+\begin{boxA}
+On pose la fonction jeu($n$).\\
+On pose joueurs restants $=\{1,\dots,n\}$.\\
+On pose joueur $=1$ (qui correspond au numéro du joueur dont c'est le tour).\\
+Tant que joueurs restants contient plus de 1 élément :\\
+\hspace*{1em}Si le joueur a la dernière place dans la liste :\\
+\hspace*{2em}Le premier numéro est éliminé.\\
+\hspace*{2em}C'est au tour du nouveau premier numéro.\\
+\hspace*{1em}Sinon :\\
+\hspace*{2em}On note $ndj$ la place dans la liste du joueur dont c'est le tour.\\
+\hspace*{2em}On retire des joueurs restants le joueur dont la place est $ndj+1$.\\
+\hspace*{2em}Si le joueur a maintenant la dernière place :\\
+\hspace*{3em}Le joueur dont c'est le tour est celui qui a le premier numéro.\\
+\hspace*{2em}Sinon, s'il reste plus d'un joueur :\\
+\hspace*{3em}Le joueur dont c'est le tour est celui de place $ndj+1$.\\
+On renvoie le seul élément de joueurs restants.
+\end{boxA}
+
+On code alors cet algorithme en Python (figure~\ref{fig:code}), ce qui permet d'obtenir des valeurs de $\jeu(n)$ :
+\begin{center}
+\begin{tabular}{ |c||c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c| }
+ \hline
+ $n$ & \textbf{1} & \textbf{2} & 3 & \textbf{4} & 5 & 6 & 7 & \textbf{8} & 9 & 10 & 11 & 12 & 13 & 14 & 15 & \textbf{16} \\
+ \hline
+ $\jeu(n)$ & 1 & 1 & 3 & 1 & 3 & 5 & 7 & 1 & 3 & 5 & 7 & 9 & 11 & 13 & 15 & 1 \\
+ \hline
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.85\textwidth]{jeucode.PNG}
+    \caption{Code Python du jeu.}
+    \label{fig:code}
+\end{figure}
+
+\begin{conjecture}
+Un schéma se répète : pour $k\in\N$ et $n\in\ent{2^k}{2^{k+1}-1}$, $\jeu(n)$ prend successivement les valeurs de tous les nombres impairs compris entre $1$ et $2^{k+1}-1$, soit $\jeu(n)=2(n-2^k)+1$.
+\end{conjecture}
+
+On cherche à prouver cette conjecture. Soit $\varphi$ l'application qui, à une liste de numéros de joueurs où c'est le tour du premier, associe la liste de ceux qui restent après un tour de table, toujours rangés à partir de celui dont c'est le tour. Par définition du jeu (cf. algorithme), on a alors deux propriétés : la suite $\big(\varphi^k(\{1,\dots,n\})\big)_{k\in\N}$ est stationnaire, égale à $\{\jeu(n)\}$ à partir d'un certain rang, et
+\begin{equation}\label{eq:phi}
+    \varphi(\{a_1,\dots,a_m\})=\left\{\begin{array}{ll}
+         \{a_3,a_5,\dots,a_m\} & \text{si $m\geq3$ est impair,}  \\
+         \{a_1,a_3,\dots,a_{m-1}\} & \text{si $m$ est pair.}
+    \end{array}\right.
+\end{equation}
+Pour un nombre impair de joueurs, il faut bien en effet considérer que $a_1$ est éliminé par $a_m$, et donc on recommence avec $a_3$. Pour $\ent{1}{10}$, en appliquant successivement $\varphi$, on obtient $\{1,3,5,7,9\}$ puis $\{5,9\}$, puis $\{5\}$ : on retrouve bien $\jeu(10)=5$.
+
+\begin{lemme}\label{lem:recurrence}
+Pour tout $m\in\N^*$, $\jeu(2m)=2\,\jeu(m)-1$ et $\jeu(2m+1)=2\,\jeu(m)+1$.
+\end{lemme}
+
+\begin{proof}
+D'après \eqref{eq:phi}, $\varphi(\{1,\dots,2m\})=\{1,3,\dots,2m-1\}$, avec le tour au joueur $1$. Cette liste est en bijection avec $\{1,\dots,m\}$ par l'application qui à un élément associe sa place dans la liste, de réciproque $x\mapsto 2x-1$. La suite du jeu est celle d'un jeu à $m$ joueurs : la place du gagnant est la même, seul son numéro change, donc $\jeu(2m)=2\,\jeu(m)-1$. De même, $\varphi(\{1,\dots,2m+1\})=\{3,5,\dots,2m+1\}$, avec le tour au joueur $3$, en bijection avec $\{1,\dots,m\}$ par la réciproque $x\mapsto 2x+1$, translatée de $2$ : $\jeu(2m+1)=2\,\jeu(m)+1$.
+\end{proof}
+
+\begin{theoreme}\label{thm:josephe}
+Pour tout $n\in\N^*$, en notant $c_n=\lfloor\log_2(n)\rfloor$, l'unique entier tel que $2^{c_n}\leq n<2^{c_n+1}$,
+\[
+  \jeu(n)=2\big(n-2^{c_n}\big)+1 .
+\]
+\end{theoreme}
+
+\begin{proof}
+Montrons d'abord ($\star$) : $\jeu(2^k)=1$ pour tout $k\in\N$. En effet $\jeu(1)=1$, et si $\jeu(2^k)=1$, le lemme~\ref{lem:recurrence} donne $\jeu(2^{k+1})=2\cdot1-1=1$. Autrement dit, avec un nombre de joueurs puissance de $2$, chaque tour de table se fait avec un nombre pair de joueurs, et le joueur $1$ n'est jamais éliminé.
+
+Montrons ensuite par récurrence sur $k\in\N^*$ la propriété
+\[
+  \mathscr{P}_k :\quad \forall n\in\ent{2^k}{2^{k+1}-2},\quad \jeu(n+1)=\jeu(n)+2 .
+\]
+\emph{Initialisation} : pour $k=1$, on a bien $\jeu(2)=1$ et $\jeu(3)=3$, donc $\mathscr{P}_1$ est vraie.
+
+\emph{Hérédité} : soit $k\in\N^*$ tel que $\mathscr{P}_k$ est vraie, et soit $n\in\ent{2^{k+1}}{2^{k+2}-2}$.
+\begin{itemize}
+  \item Si $n+1$ est pair, $n=2m+1$ est impair avec $m=\frac{n-1}{2}$, et $2^k\leq m\leq2^{k+1}-2$. D'après le lemme~\ref{lem:recurrence} et l'hypothèse de récurrence,
+  \[
+    \jeu(n+1)=2\,\jeu(m+1)-1=2\big(\jeu(m)+2\big)-1=2\,\jeu(m)+3=\jeu(n)+2 .
+  \]
+  \item Si $n+1$ est impair, $n=2m$ est pair et, d'après le lemme~\ref{lem:recurrence}, $\jeu(n+1)=2\,\jeu(m)+1=\jeu(n)+2$, sans même utiliser l'hypothèse de récurrence.
+\end{itemize}
+On a alors prouvé l'hérédité, d'où par récurrence, comme $\mathscr{P}_1$ est vraie, $\mathscr{P}_k$ est vraie pour tout $k\in\N^*$.
+
+Soit enfin $n\in\N^*$. Si $c_n=0$, alors $n=1$ et la formule donne bien $\jeu(1)=1$. Sinon, d'après ($\star$), le gagnant du jeu à $2^{c_n}$ joueurs est le premier joueur, et d'après $\mathscr{P}_{c_n}$, chaque joueur ajouté ajoute $2$ au numéro du gagnant jusqu'à la puissance de $2$ suivante. Le gagnant du jeu à $n$ joueurs est donc celui dont le numéro est le $(n-2^{c_n}+1)$-ième nombre impair :
+\[
+  \jeu(n)=2\big(n-2^{c_n}+1\big)-1=2\big(n-2^{c_n}\big)+1 .
+\]
+Par croissance stricte de $\ln$ sur $\R_+^*$, l'encadrement $2^{c_n}<n+1\leq2^{c_n+1}$, équivalent au précédent car ce sont des entiers, donne aussi $c_n=\Big\lceil\frac{\ln(n+1)}{\ln(2)}\Big\rceil-1$.
+\end{proof}
+
+\end{document}

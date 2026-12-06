@@ -1,0 +1,223 @@
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\frenchsetup{StandardLists=true}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{geometry}
+\geometry{hmargin=2.5cm,vmargin=2.2cm}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={Calcul de l'intégrale de Gauss sans analyse complexe},pdfauthor={Octave Dumont}}
+
+\theoremstyle{plain}
+\newtheorem{theoreme}{Théorème}
+\newtheorem{lemme}{Lemme}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\,\mathrm{d}}
+
+\title{Calcul de l'intégrale de Gauss\\ sans analyse complexe}
+\author{Octave Dumont -- Saint-Louis de Gonzague EC1A}
+\date{Mai 2023}
+
+\begin{document}
+
+\maketitle
+
+\begin{theoreme}\label{thm:gauss}
+L'intégrale de Gauss converge et
+\[
+  \int_{-\infty}^{+\infty}e^{-t^2}\dd t=\sqrt{\pi}.
+\]
+\end{theoreme}
+
+La démonstration n'utilise que des outils d'analyse réelle : un équivalent des intégrales de Wallis, une inégalité de concavité du logarithme et deux changements de variable.
+
+\section{Convergence}
+
+\begin{proposition}\label{prop:cv}
+Les intégrales $I=\int_0^{+\infty}e^{-t^2}\dd t$ et $\int_{-\infty}^{+\infty}e^{-t^2}\dd t$ convergent, et
+\begin{equation}\label{eq:parite}
+  \int_{-\infty}^{+\infty}e^{-t^2}\dd t=2I.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+La fonction $f:t\mapsto e^{-t^2}$ est définie et continue sur $\R$ comme composée de fonctions qui le sont. Par croissances comparées, $t^2e^{-t^2}\to0$ quand $t\to+\infty$, soit $e^{-t^2}=o\big(\frac{1}{t^2}\big)$. Par négligeabilité devant l'intégrande d'une intégrale de Riemann convergente, positive, $\int_1^{+\infty}e^{-t^2}\dd t$ converge. Dès lors, $I$ converge aussi par relation de Chasles, $f$ étant continue sur $[0;1]$.
+
+La fonction $f$ est paire, donc pour tout $x\geq0$, le changement de variable $t\mapsto-t$ donne $\int_{-x}^{0}f(t)\dd t=\int_0^{x}f(t)\dd t$. Par passage à la limite $x\to+\infty$, $\int_{-\infty}^0f(t)\dd t$ converge et vaut $I$, d'où par relation de Chasles
+\[
+  \int_{-\infty}^{+\infty}e^{-t^2}\dd t=\int_{-\infty}^0e^{-t^2}\dd t+\int_0^{+\infty}e^{-t^2}\dd t=2I. \qedhere
+\]
+\end{proof}
+
+L'intégrale $\int_{-\infty}^{+\infty}e^{-t^2}\dd t$, dite \emph{de Gauss}, est donc convergente. Il reste à en trouver la valeur.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\textwidth]{gauss.PNG}
+  \caption{La courbe de $t\mapsto e^{-t^2}$ ; l'aire grisée correspond à l'intégrale de Gauss.}
+\end{figure}
+
+\section{Un équivalent des intégrales de Wallis}
+
+On définit, par continuité du sinus, la suite $(W_n)_{n\in\N}$ des intégrales de Wallis :
+\[
+  W_n=\int_0^{\frac{\pi}{2}}\sin^n(t)\dd t .
+\]
+Le sinus est positif sur $[0;\frac{\pi}{2}]$ et n'y est pas identiquement nul, donc par stricte positivité de l'intégrale d'une fonction continue, positive et non nulle, $W_n>0$.
+
+\begin{lemme}\label{lem:rec}
+Pour tout $n\in\N$,
+\begin{equation}\label{eq:rec}
+  W_{n+2}=\frac{n+1}{n+2}\,W_n .
+\end{equation}
+\end{lemme}
+
+\begin{proof}
+Soit $n\in\N$. On a $W_{n+2}=\int_0^{\frac{\pi}{2}}u(t)v'(t)\dd t$ avec $u$ et $v$ les deux fonctions, $C^1$ sur $[0;\frac{\pi}{2}]$, suivantes :
+\[
+  \begin{alignedat}{2}
+  u(t) &= \sin^{n+1}(t), \quad & v(t) &= -\cos(t),\\
+  u'(t) &= (n+1)\cos(t)\sin^n(t), \quad & v'(t) &= \sin(t).
+  \end{alignedat}
+\]
+En intégrant par parties, on a donc
+\[
+  \begin{split}
+  W_{n+2}&=\Big[-\cos(t)\sin^{n+1}(t)\Big]_0^{\frac{\pi}{2}}+(n+1)\int_0^{\frac{\pi}{2}}\cos^2(t)\sin^{n}(t)\dd t\\
+         &=0+(n+1)\int_0^{\frac{\pi}{2}}\big(1-\sin^2(t)\big)\sin^{n}(t)\dd t\\
+         &=(n+1)W_n-(n+1)W_{n+2},
+  \end{split}
+\]
+d'où $(n+2)W_{n+2}=(n+1)W_n$.
+\end{proof}
+
+\begin{proposition}\label{prop:wallis}
+Pour tout $n\in\N^*$, $nW_nW_{n-1}=\frac{\pi}{2}$, et
+\begin{equation}\label{eq:equiv}
+  W_n\underset{n\to+\infty}{\sim}\sqrt{\frac{\pi}{2n}} .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Pour tout $n\in\N$, on peut multiplier \eqref{eq:rec} par $(n+2)W_{n+1}>0$, et on obtient
+\[
+  (n+2)W_{n+2}W_{n+1}=(n+1)W_{n+1}W_n .
+\]
+Donc la suite $(nW_nW_{n-1})_{n\in\N^*}$ est constante, d'où pour tout $n\in\N^*$
+\[
+  nW_nW_{n-1}=1\cdot W_1W_0=\int_0^{\frac{\pi}{2}}\sin(t)\dd t\cdot\int_0^{\frac{\pi}{2}}1\dd t=\Big[-\cos(t)\Big]_0^{\frac{\pi}{2}}\cdot\frac{\pi}{2}=\frac{\pi}{2} .
+\]
+Pour tout $t\in[0;\frac{\pi}{2}]$, on a $0\leq\sin(t)\leq1$, d'où $\sin^n(t)\geq\sin^{n+1}(t)\geq\sin^{n+2}(t)$. Par croissance de l'intégrale, $W_n\geq W_{n+1}\geq W_{n+2}$. En divisant par $W_n>0$ et d'après \eqref{eq:rec},
+\[
+  1\geq \frac{W_{n+1}}{W_n}\geq \frac{W_{n+2}}{W_n}=\frac{n+1}{n+2} .
+\]
+Par théorème des gendarmes, $\frac{W_{n+1}}{W_n}\to1$, soit $W_{n+1}\sim W_n$. Donc $W_n^2\sim W_nW_{n-1}=\frac{\pi}{2n}$, et en passant à la racine carrée, ce qui est permis pour des équivalents de suites positives, $W_n\sim\sqrt{\frac{\pi}{2n}}$.
+\end{proof}
+
+\section{Encadrement de l'intégrale de Gauss}
+
+\begin{lemme}\label{lem:encadrement}
+Pour tout $n\in\N^*$ et tout $t\in[0;\sqrt{n}]$,
+\begin{equation}\label{eq:encadrement}
+  \Big(1-\frac{t^2}{n}\Big)^{n}\leq e^{-t^2}\leq\Big(1+\frac{t^2}{n}\Big)^{-n} .
+\end{equation}
+\end{lemme}
+
+\begin{proof}
+La fonction $\ln$ est concave et sa tangente en $1$ a pour équation $y=x-1$. Par changement de variable $x\mapsto x+1$, $\ln(1+x)\leq x$ sur $]-1;+\infty[$. En particulier, avec $n\in\N^*$ et $t\in[0;\sqrt{n}[$, on a $\frac{t^2}{n}\in[0;1[$, donc
+\[
+  -n\ln\Big(1+\frac{t^2}{n}\Big)\geq -n\cdot\frac{t^2}{n}=-t^2
+  \qquad\text{et}\qquad
+  n\ln\Big(1-\frac{t^2}{n}\Big)\leq n\cdot\Big(-\frac{t^2}{n}\Big)=-t^2 .
+\]
+Par croissance de l'exponentielle, on obtient \eqref{eq:encadrement} pour $t\in[0;\sqrt{n}[$. L'inégalité reste vraie pour $t=\sqrt{n}$, puisqu'elle s'écrit alors $0\leq e^{-n}\leq 2^{-n}$.
+\end{proof}
+
+Les trois fonctions de \eqref{eq:encadrement} sont continues sur $[0;\sqrt{n}]$. Par croissance de l'intégrale,
+\begin{equation}\label{eq:LR}
+  L_n=\int_0^{\sqrt{n}}\Big(1-\frac{t^2}{n}\Big)^{n}\dd t\;\leq\;\int_0^{\sqrt{n}}e^{-t^2}\dd t\;\leq\;R_n=\int_0^{\sqrt{n}}\Big(1+\frac{t^2}{n}\Big)^{-n}\dd t .
+\end{equation}
+
+\section{Comparaison de \texorpdfstring{$L_n$}{L} et \texorpdfstring{$R_n$}{R} avec des intégrales de Wallis}
+
+\begin{proposition}\label{prop:LR}
+Pour tout $n\in\N^*$, $L_n=\sqrt{n}\,W_{2n+1}$ et $R_n\leq\sqrt{n}\,W_{2n-2}$.
+\end{proposition}
+
+\begin{proof}
+\emph{Calcul de $L_n$.} La fonction $u\mapsto\sqrt{n}\cos(u)$ est une bijection $C^1$ strictement décroissante de $[0;\frac{\pi}{2}]$ sur $[0;\sqrt{n}]$. On pose donc le changement de variable $t=\sqrt{n}\cos(u)$, soit $u=\arccos\big(\frac{t}{\sqrt{n}}\big)$ : les nouvelles bornes sont $\arccos(1)=0$ et $\arccos(0)=\frac{\pi}{2}$, et $\mathrm{d}t=-\sqrt{n}\sin(u)\dd u$. Donc
+\[
+  L_n=\int_{\frac{\pi}{2}}^0\Big(1-\frac{(\sqrt{n}\cos(u))^2}{n}\Big)^{n}\big(-\sqrt{n}\sin(u)\big)\dd u=\sqrt{n}\int_0^{\frac{\pi}{2}}\big(1-\cos^{2}(u)\big)^n\sin(u)\dd u .
+\]
+On reconnaît une intégrale de Wallis d'après l'identité $\sin^2=1-\cos^2$ :
+\[
+  L_n=\sqrt{n}\int_0^{\frac{\pi}{2}}\sin^{2n}(u)\sin(u)\dd u=\sqrt{n}\,W_{2n+1} .
+\]
+
+\emph{Majoration de $R_n$.} La fonction $u\mapsto\sqrt{n}\,\frac{\cos(u)}{\sin(u)}$ est une bijection $C^1$ strictement décroissante de $[\frac{\pi}{4};\frac{\pi}{2}]$ sur $[0;\sqrt{n}]$. On pose donc le changement de variable $t=\sqrt{n}\,\frac{\cos(u)}{\sin(u)}$ : les nouvelles bornes sont $\frac{\pi}{2}$ pour $t=0$ et $\frac{\pi}{4}$ pour $t=\sqrt{n}$, et
+\[
+  \mathrm{d}t=-\sqrt{n}\,\frac{\sin^2(u)+\cos^2(u)}{\sin^2(u)}\dd u=-\frac{\sqrt{n}}{\sin^2(u)}\dd u .
+\]
+Or $1+\frac{\cos^2(u)}{\sin^2(u)}=\frac{1}{\sin^2(u)}$, donc
+\[
+  R_n=\int_{\frac{\pi}{2}}^{\frac{\pi}{4}}\Big(\frac{1}{\sin^2(u)}\Big)^{-n}\Big(-\frac{\sqrt{n}}{\sin^2(u)}\Big)\dd u=\sqrt{n}\int_{\frac{\pi}{4}}^{\frac{\pi}{2}}\sin^{2n-2}(u)\dd u .
+\]
+Comme $\sin^{2n-2}=(\sin^{n-1})^2\geq 0$, la positivité de l'intégrale et la relation de Chasles donnent
+\[
+  R_n\leq\sqrt{n}\Big(\int_0^{\frac{\pi}{4}}\sin^{2n-2}(u)\dd u+\int_{\frac{\pi}{4}}^{\frac{\pi}{2}}\sin^{2n-2}(u)\dd u\Big)=\sqrt{n}\,W_{2n-2}. \qedhere
+\]
+\end{proof}
+
+\section{Conclusion sur la valeur de l'intégrale de Gauss}
+
+\begin{proof}[Démonstration du théorème~\ref{thm:gauss}]
+D'après \eqref{eq:LR} et la proposition~\ref{prop:LR}, pour tout $n\in\N^*$,
+\begin{equation}\label{eq:final}
+  \sqrt{n}\,W_{2n+1}\leq\int_0^{\sqrt{n}}e^{-t^2}\dd t\leq\sqrt{n}\,W_{2n-2} .
+\end{equation}
+Or d'après \eqref{eq:equiv}, par produit d'équivalents,
+\[
+  \sqrt{n}\,W_{2n+1}\sim\sqrt{n}\sqrt{\frac{\pi}{4n+2}}=\sqrt{\frac{\pi n}{4n+2}}\xrightarrow[n\to+\infty]{}\frac{\sqrt{\pi}}{2},
+\]
+et de même $\sqrt{n}\,W_{2n-2}\sim\sqrt{\frac{\pi n}{4n-4}}\to\frac{\sqrt{\pi}}{2}$. Par encadrement,
+\[
+  \lim_{n\to+\infty}\int_0^{\sqrt{n}}e^{-t^2}\dd t=\frac{\sqrt{\pi}}{2} .
+\]
+Comme $I$ converge, $\int_0^{\sqrt{n}}e^{-t^2}\dd t\to I$, donc $I=\frac{\sqrt{\pi}}{2}$ par unicité de la limite. D'après \eqref{eq:parite}, on conclut
+\[
+  \int_{-\infty}^{+\infty}e^{-t^2}\dd t=2\int_0^{+\infty}e^{-t^2}\dd t=\sqrt{\pi}. \qedhere
+\]
+\end{proof}
+
+\section*{Exercice}
+
+\begin{enumerate}[label=\textbf{\arabic*)},leftmargin=*]
+  \item Établir la convergence de l'intégrale $\int_{-\infty}^{+\infty}e^{-t^2}\dd t$, en remarquant que $t\mapsto e^{-t^2}$ est paire.
+  \item Soit $(W_n)_{n\in\N}$ la suite des intégrales de Wallis, avec $W_n=\int_0^{\frac{\pi}{2}}\sin^n(t)\dd t$.
+  \begin{enumerate}[label=\alph*)]
+    \item Montrer que cette suite est définie et que $W_n>0$.
+    \item En intégrant par parties, montrer que pour tout $n\in\N$, $W_{n+2}=\frac{n+1}{n+2}\,W_n$.
+    \item En déduire la valeur des termes de la suite $(nW_nW_{n-1})_{n\in\N^*}$.
+    \item Montrer que $1\geq \frac{W_{n+1}}{W_n}\geq \frac{n+1}{n+2}$. Trouver alors un équivalent de $W_n$ en utilisant la suite ci-dessus.
+  \end{enumerate}
+  \item
+  \begin{enumerate}[label=\alph*)]
+    \item Montrer que $\ln(1+x)\leq x$ sur $]-1;+\infty[$.
+    \item En déduire que pour tout $n\in\N^*$ et tout $t\in[0;\sqrt{n}]$, $\big(1-\frac{t^2}{n}\big)^{n}\leq e^{-t^2}\leq\big(1+\frac{t^2}{n}\big)^{-n}$.
+    \item On rappelle que $\sin^2=1-\cos^2$. Utiliser la croissance de l'intégrale puis le changement de variable $t=\sqrt{n}\cos(u)$ pour obtenir $\sqrt{n}\,W_{2n+1}\leq\int_0^{\sqrt{n}}e^{-t^2}\dd t$.
+    \item Avec le changement de variable $t=\sqrt{n}\,\frac{\cos(u)}{\sin(u)}$, montrer que $\int_0^{\sqrt{n}}e^{-t^2}\dd t\leq\sqrt{n}\,W_{2n-2}$.
+  \end{enumerate}
+  \item Calculer $\lim_{n\to+\infty}\int_0^{\sqrt{n}}e^{-t^2}\dd t$ et en déduire la valeur de $\int_{-\infty}^{+\infty}e^{-t^2}\dd t$.
+\end{enumerate}
+
+\end{document}

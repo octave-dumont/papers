@@ -1,0 +1,327 @@
+\documentclass{beamer}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\usetheme{Madrid}
+\usecolortheme{whale}
+\usecolortheme{orchid}
+
+% Customizing colors for a Blue-Purple "AI" feel
+\definecolor{deepblue}{RGB}{20, 40, 80}
+\definecolor{techpurple}{RGB}{110, 50, 160}
+\setbeamercolor{palette primary}{bg=deepblue, fg=white}
+\setbeamercolor{palette secondary}{bg=techpurple, fg=white}
+\setbeamercolor{titlelike}{parent=palette primary}
+\setbeamercolor{structure}{fg=deepblue}
+
+\everymath{\displaystyle}
+\setbeamertemplate{footline}[frame number]
+
+\title{Large Language Models: Behind the Black Box \\ 
+\vspace{0.3cm}
+\small \textit{An introductory workshop on text GenAI}}
+\author{Octave Dumont}
+\institute{HEC Paris}
+\date{February 2026}
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+\tableofcontents
+\end{frame}
+
+\section{Introduction}
+
+\subsection{What is an LLM?}
+
+\begin{frame}{What is an LLM?}
+``A large language model (LLM) is a language model trained with self-supervised \textbf{machine learning} on a vast amount of text, designed for natural language processing tasks, especially \textbf{language generation}. [...] They consist of billions to \textbf{trillions} of \textbf{parameters}.''
+
+\vspace{0.2cm}
+{\small (Source: \href{https://en.wikipedia.org/wiki/Large_language_model}{\color{blue}Wikipedia})}
+
+\end{frame}
+
+\begin{frame}{What is an LLM?}
+    \textbf{Examples:}
+    
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width=0.2\linewidth]{chatgpt logo.png}
+    \includegraphics[width=0.2\linewidth]{claude-logo-png_seeklogo-554540.png}
+    \includegraphics[width=0.2\linewidth]{Gemini-logo.png}
+    \includegraphics[width=0.2\linewidth]{Mistral_AI_logo_(2025–).svg.png}
+    \includegraphics[width=0.2\linewidth]{logo kimi.jpg}
+    \includegraphics[width=0.2\linewidth]{Deepseek-logo-icon.svg.png}
+    \end{figure}
+\end{frame}
+
+\subsection{Global Architecture}
+
+\begin{frame}{Global Architecture}
+Machine Learning models train to \textbf{reduce the computed error} (``loss'') by adjusting their weights. A trained model is a \textbf{mathematical function}.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{Neural-Networks-Architecture.png}
+    \href{https://www.geeksforgeeks.org/artificial-intelligence/artificial-neural-networks-and-its-applications/}{\tiny \color{white!50!blue}\textit{https://www.geeksforgeeks.org/artificial-intelligence/artificial-neural-networks-and-its-applications/}}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Global Architecture}
+\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{How-Do-Large-Language-Models-Work.jpeg}
+
+\vspace{0.2cm}
+{\small \textit{Schema by Megana Natarajan}}
+\end{figure}
+\end{frame}
+
+\section{The Pre-Training Phase}
+
+\subsection{Tokenization: Translating Text into Numbers}
+
+\begin{frame}{Tokenization: Translating Text into Numbers}
+
+LLMs don't process text directly, they work with \textbf{tokens}.
+
+\vspace{0.5cm}
+
+Tokens are frequent subwords of the training data, learned by byte-pair encoding up to a maximum vocabulary size (typically $10^5$ to $2\times 10^5$ tokens: about $128\,000$ for Llama 3, $200\,000$ for GPT-4o).
+
+\end{frame}
+
+\begin{frame}{Tokenization: Translating Text into Numbers}
+
+LLMs don't process text directly, they work with \textbf{tokens}.
+
+\vspace{0.5cm}
+
+Tokens are frequent subwords of the training data, learned by byte-pair encoding up to a maximum vocabulary size (typically $10^5$ to $2\times 10^5$ tokens: about $128\,000$ for Llama 3, $200\,000$ for GPT-4o).
+\vspace{0.5cm}
+$${\color{purple}\text{\textit{Tokenizer:}}\quad\text{Text}\; {\longrightarrow} \;[t_1, ..., t_L] \in \mathbb{N}^L}$$ 
+
+\end{frame}
+
+
+\begin{frame}{Tokenization: Translating Text into Numbers}
+$$\text{\textit{Example:}}{\color{purple}\quad\text{``This is a workshop''}\; \longrightarrow \;[2500, 382, 261, 24834]}$$
+\vspace{0.2cm}
+\begin{figure}
+\centering
+\includegraphics[width=0.35\linewidth]{tokenizer.png}
+\includegraphics[width=0.55\linewidth]{tokenizerr.png}
+{\small GPT-4o tokenizer: \href{https://platform.openai.com/tokenizer}{\color{blue}https://platform.openai.com/tokenizer}}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Tokenization: Translating Text into Numbers}
+$$\text{\textit{Example:}}{\color{purple}\quad\text{``This is a workshop''}\; \longrightarrow \;[2500, 382, 261, 24834]}$$
+\vspace{0.2cm}
+\begin{figure}
+\centering
+\includegraphics[width=0.35\linewidth]{tokenizer.png}
+\includegraphics[width=0.55\linewidth]{tokenizerr.png}
+{\small GPT-4o tokenizer: \href{https://platform.openai.com/tokenizer}{\color{blue}https://platform.openai.com/tokenizer}}
+\end{figure}
+\vspace{0.2cm}
+{\small \textit{Scale reference: Llama 3 was pre-trained on more than 15 trillion tokens}}
+\end{frame}
+
+\subsection{Embeddings: Getting the Semantic Meaning of Tokens}
+
+\begin{frame}{Embeddings: Getting the Semantic Meaning of Tokens}
+Tokens are just integers without \textbf{semantic meaning}. Embeddings map them to a high-dimensional \textbf{vector space} where similar meanings are close.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\linewidth]{8-Embeddings-.png}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Embeddings: Getting the Semantic Meaning of Tokens}
+$$\color{purple}t \overset{\text{random init.}}{\longrightarrow} \begin{bmatrix} x_1(t), \ldots, x_d(t) \end{bmatrix} \quad \overset{\text{training}}{\Longrightarrow}\quad t \overset{\text{learned}}{\longrightarrow}\begin{bmatrix} e_1(t), \ldots, e_d(t) \end{bmatrix}$$
+\vspace{0.5cm}
+
+\textit{\small Embedding dimension $d$ is fixed at model creation (e.g., $d=4096$ for Llama 3 8B)}
+\end{frame}
+
+\subsection{The Transformer: \textit{Attention Is All You Need}}
+\begin{frame}{The Transformer: \textit{Attention Is All You Need} (2017)}
+Allows tokens to dynamically ``attend'' to other tokens based on context.
+
+\vspace{0.5cm}
+\textbf{Components:}
+\begin{itemize}
+\item $Q$ (Query): What information is each token looking for?
+\item $K$ (Key): What information does each token offer?
+\item $V$ (Value): The actual information to pass along
+\item $d_k$: Dimension of key vectors (scaling factor for stability)
+\end{itemize}
+\vspace{0.5cm}
+
+$Q = XW_Q$, $K = XW_K$, $V = XW_V$, where $X$ stacks the token vectors: the matrices $W_Q$, $W_K$, $W_V$ are learned through training.
+
+\end{frame}
+
+\begin{frame}{The Transformer: \textit{Attention Is All You Need} (2017)}
+
+\begin{block}{The Attention Mechanism}
+$$\text{Attention}(Q, K, V) = \text{Softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
+\end{block}
+
+\vspace{1cm}
+
+{\small \textit{Note: LLMs add a causal mask (each token attends only to the tokens before it), several attention heads, feed-forward layers, residual connections and normalization, but attention is the core innovation.}}
+\end{frame}
+
+
+\subsection{Softmax for Probability Distribution}
+
+\begin{frame}{Softmax for Probability Distribution}
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{embedign.png}
+\end{figure}
+\vspace{0.5cm}
+A final linear layer turns the transformer's output into one score per vocabulary token (the blue vector, $n$ = vocabulary size). Softmax $\sigma$ converts it into a probability distribution over the next token.
+\end{frame}
+
+\begin{frame}{Softmax for Probability Distribution}
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{embedign.png}
+\end{figure}
+\vspace{0.5cm}
+A final linear layer turns the transformer's output into one score per vocabulary token (the blue vector, $n$ = vocabulary size). Softmax $\sigma$ converts it into a probability distribution over the next token.
+\vspace{0.5cm}
+$${\color{purple}\sigma\left(\begin{bmatrix}
+       x_1 \\ \vdots \\ x_n
+   \end{bmatrix}\right) = \begin{bmatrix} e^{x_1} \\ \vdots \\ e^{x_n}
+   \end{bmatrix} \times \frac{1}{\sum_{i=1}^ne^{x_i}}} \; ; \quad\text{Ex:}\quad{\color{purple}\sigma\left(\begin{bmatrix}
+       2 \\ 3 \\ -10
+   \end{bmatrix}\right)\approx\begin{bmatrix}
+       0.269\\
+       0.731\\
+       0.000
+   \end{bmatrix}}$$
+\end{frame}
+
+\begin{frame}{Training Loss: How to Measure Improvement}
+Now we use our final Softmax output.
+\vspace{0.5cm}
+
+The error is measured by the \textbf{Negative Log-Likelihood} (cross-entropy) loss, averaged over every position of the training text: if $k$ is the index of the correct next token in $y_{\text{train}}$,
+$$\mathcal{L}(y_{\text{train}}, y_{\text{pred}}) = - \ln(y_{\text{pred}}^{(k)})$$
+\vspace{0.5cm}
+
+If the model predicts the correct token ``cat'' with probability $0.1$, then $\mathcal{L} = -\ln 0.1 \approx 2.3$. If it predicts it with probability 1, the loss is 0.
+\end{frame}
+
+\begin{frame}{End of Pre-Training}
+   \centering \textbf{Break}
+\end{frame}
+
+\section{Post-Training: Making a Functioning ChatBot}
+
+\subsection{Supervised Fine-Tuning (SFT)}
+
+\begin{frame}{Supervised Fine-Tuning (SFT)}
+
+After pre-training, what we get is a \textit{base model}: excellent at \textbf{document completion}, but poor as a conversational assistant. To fix this, you need to teach it the ``chat'' format using specific examples.
+
+\vspace{0.7cm}
+
+\textbf{Key Differences from Pre-Training:}
+\begin{itemize}
+\item Explicit supervision of desired behavior
+\item Quality over quantity: thousands to millions of examples vs. trillions of tokens
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Supervised Fine-Tuning (SFT)}
+    \textbf{Training Data:}
+    \begin{itemize}
+    \item Prompt-response pairs
+    \item Demonstrations of helpful behavior
+    \end{itemize}
+    
+    \vspace{0.5cm}
+    \begin{exampleblock}{Example Pair}
+    \textbf{Input:}\\
+    \textit{``Write a poem about Paris.''}
+    
+    \vspace{0.2cm}
+    
+    \textbf{Target:}\\
+    \textit{``City of light, where the Seine flows\ldots''}
+    \end{exampleblock}
+\end{frame}
+
+\subsection{Reinforcement Learning from Human Feedback (RLHF)}
+
+\begin{frame}{RLHF: Aligning with Human Preferences}
+
+\textbf{Goal:} Fine-tune the model to be \textbf{HHH}: Helpful, Honest, and Harmless.
+
+\vspace{0.8cm}
+
+\begin{block}{The Four-Step Process}
+\begin{enumerate}
+\item \textbf{Sampling:} Model generates multiple responses to the same prompt
+\item \textbf{Human Ranking:} Evaluators rank outputs by quality ($A > B > C$)
+\item \textbf{Reward Model:} A model trained on these rankings predicts a preference score
+\item \textbf{Optimization:} The LLM is updated (PPO) to maximize that score, while staying close to the SFT model
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{RLHF: Aligning with Human Preferences}
+    
+\textbf{Preference Logic:}
+\begin{itemize}
+\item Helpful $>$ Neutral
+\item Safe $>$ Dangerous
+\item Accurate $>$ Hallucinated
+\end{itemize}
+\vspace{0.8cm}
+
+\begin{alertblock}{Key Insight}
+RLHF shifts the model from producing the \textit{statistically likely} continuation to the \textit{human-preferred} response.
+\end{alertblock}
+\end{frame}
+
+\section{Conclusion}
+
+\begin{frame}{Conclusion}
+
+\textbf{What We've Covered:}
+\begin{itemize}
+\item \textbf{Pre-Training:} Tokenization, Embeddings, Transformers \& Prediction
+\item \textbf{Post-Training:} SFT and RLHF to create helpful assistants
+\end{itemize}
+
+\vspace{0.4cm}
+
+\textbf{Key Takeaways:}
+\begin{enumerate}
+\item LLMs are \textbf{next-token predictors} trained on massive text corpora
+\item \textbf{Human feedback} transforms base models into aligned assistants
+\end{enumerate}
+
+\vspace{0.3cm}
+
+\begin{center}
+\textbf{Thank you for listening, feel free to ask any questions.}
+\end{center}
+
+\end{frame}
+
+\end{document}

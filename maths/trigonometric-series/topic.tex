@@ -1,0 +1,136 @@
+\begin{theorem}\label{thm:main}
+Let $x\in\left]0;2\pi\right[$. The series $\sum_{n\geq1}\frac{e^{inx}}{n}$ converges, and
+\begin{equation}\label{eq:star}
+  \sum_{n=1}^{+\infty}\frac{e^{inx}}{n}=-\ln\left|1-e^{ix}\right|+i\arctan\pa{\frac{\sin(x)}{1-\cos(x)}}.
+\end{equation}
+Consequently, for $0<x<2\pi$,
+\begin{align}
+  \sum_{n=1}^{+\infty}\frac{\sin(nx)}{n}&=\frac{\pi}{2}-\frac{x}{2}, \label{eq:sin}\\
+  \sum_{n=1}^{+\infty}\frac{\cos(nx)}{n}&=-\frac{1}{2}\ln(2)-\frac{1}{2}\ln\big(1-\cos(x)\big)=-\ln\pa{2\sin\frac{x}{2}}. \label{eq:cos}
+\end{align}
+\end{theorem}
+
+The idea is to write $\frac{1}{n}$ as an integral, to sum the resulting geometric series under the integral sign, and to recognise the derivative of a logarithm. The only tool beyond first-year analysis is the dominated convergence theorem.
+
+\section{A logarithm on the right half-plane}
+
+For $w\in\C$ with $\Re(w)>0$, we set
+\[
+  \Log(w)=\ln|w|+i\arctan\pa{\frac{\Im(w)}{\Re(w)}} .
+\]
+Since $\arctan\frac{\Im(w)}{\Re(w)}$ is the argument of $w$ in $\left]-\frac{\pi}{2};\frac{\pi}{2}\right[$, this is the principal logarithm of $w$, and $\Log$ is continuous on the half-plane, with $\Log(1)=0$.
+
+\begin{lemma}\label{lem:log}
+Let $J$ be an interval and $w:J\to\C$ a $C^1$ function with $\Re(w(t))>0$ for all $t\in J$. Then $t\mapsto\Log(w(t))$ is $C^1$ on $J$ and $\big(\Log\circ w\big)'=\frac{w'}{w}$.
+\end{lemma}
+
+\begin{proof}
+Write $w=u+iv$ with $u=\Re(w)>0$ and $v=\Im(w)$. Then
+\[
+  \frac{\mathrm{d}}{\mathrm{d}t}\ln|w|=\frac{1}{2}\cdot\frac{(u^2+v^2)'}{u^2+v^2}=\frac{uu'+vv'}{u^2+v^2},
+  \qquad
+  \frac{\mathrm{d}}{\mathrm{d}t}\arctan\pa{\frac{v}{u}}=\frac{\frac{uv'-vu'}{u^2}}{1+\frac{v^2}{u^2}}=\frac{uv'-vu'}{u^2+v^2}.
+\]
+Hence $\big(\Log\circ w\big)'=\frac{(uu'+vv')+i(uv'-vu')}{u^2+v^2}=\frac{(u-iv)(u'+iv')}{|w|^2}=\frac{\overline{w}\,w'}{w\,\overline{w}}=\frac{w'}{w}$.
+\end{proof}
+
+\section{Proof of the theorem}
+
+\begin{proof}[Proof of theorem~\ref{thm:main}]
+We take $x\in\left]0;2\pi\right[$ and set $z(t)=e^{ix-t}$ for $t\geq0$, so that $|z(t)|=e^{-t}$.
+
+\emph{Integral representation.} For $n\geq1$, $\frac{1}{n}=\int_0^{+\infty}e^{-nt}\dd t$. By linearity of the integral on a finite sum, the partial sums satisfy
+\[
+  S_N(x):=\sum_{n=1}^{N}\frac{e^{inx}}{n}=\sum_{n=1}^{N}\int_0^{+\infty}e^{inx-nt}\dd t=\int_0^{+\infty}\sum_{n=1}^N z(t)^n\dd t .
+\]
+
+\emph{Passing to the limit.} We have a classic geometric series: for $t>0$, $|z(t)|<1$, so
+\[
+  \sum_{n=1}^N z(t)^n=\frac{z(t)\big(1-z(t)^N\big)}{1-z(t)}\xrightarrow[N\to+\infty]{}\frac{z(t)}{1-z(t)} .
+\]
+To dominate these sums, note that $r\mapsto|1-re^{ix}|$ is continuous on $[0;1]$ and does not vanish, since $re^{ix}=1$ would force $r=1$ and $x\in2\pi\Z$. It therefore has a minimum $c_x>0$, and for all $t\geq0$ and $N\geq1$,
+\[
+  \left|\sum_{n=1}^N z(t)^n\right|\leq\frac{2e^{-t}}{c_x},
+\]
+an integrable function on $[0;+\infty[$. By the dominated convergence theorem, $S_N(x)$ converges, which proves the convergence of the series, and
+\[
+  \sum_{n=1}^{+\infty}\frac{e^{inx}}{n}=\int_0^{+\infty}\frac{e^{ix-t}}{1-e^{ix-t}}\dd t .
+\]
+
+\emph{Computing the integral.} Let $w(t)=1-e^{ix-t}$. Then $w'(t)=e^{ix-t}$ and $\Re(w(t))=1-e^{-t}\cos(x)>0$ for all $t\geq0$: for $t>0$ because $e^{-t}\cos(x)<1$, and for $t=0$ because $\cos(x)<1$ when $x\notin2\pi\Z$. The curve $w$ therefore stays in the right half-plane, where $\Log$ is a primitive of $\frac{1}{w}$ along $w$ by lemma~\ref{lem:log}:
+\[
+  \int_0^{A}\frac{e^{ix-t}}{1-e^{ix-t}}\dd t=\Log\big(w(A)\big)-\Log\big(w(0)\big)\xrightarrow[A\to+\infty]{}\Log(1)-\Log\big(1-e^{ix}\big)=-\Log\big(1-e^{ix}\big).
+\]
+Since $\Re(1-e^{ix})=1-\cos(x)$, $\Im(1-e^{ix})=-\sin(x)$ and $\arctan$ is odd, this gives \eqref{eq:star}.
+
+\emph{Imaginary part.} The imaginary part of a convergent series is the sum of the imaginary parts, so $\sum_{n\geq1}\frac{\sin(nx)}{n}=\arctan\big(\frac{\sin(x)}{1-\cos(x)}\big)$. By the half-angle formulas, and since $\cos\big(\frac{\pi-x}{2}\big)=\sin\frac{x}{2}>0$,
+\[
+  \frac{\sin(x)}{1-\cos(x)}=\frac{2\sin\frac{x}{2}\cos\frac{x}{2}}{2\sin^2\frac{x}{2}}=\frac{\cos\frac{x}{2}}{\sin\frac{x}{2}}=\frac{\sin\big(\frac{\pi-x}{2}\big)}{\cos\big(\frac{\pi-x}{2}\big)}=\tan\pa{\frac{\pi-x}{2}} .
+\]
+As $\frac{\pi-x}{2}\in\left]-\frac{\pi}{2};\frac{\pi}{2}\right[$, we get $\arctan\big(\tan\frac{\pi-x}{2}\big)=\frac{\pi-x}{2}$, which is \eqref{eq:sin}.
+
+\emph{Real part.} Taking the real part of \eqref{eq:star},
+\[
+  \sum_{n=1}^{+\infty}\frac{\cos(nx)}{n}=-\frac{1}{2}\ln\Big(\big(1-\cos(x)\big)^2+\sin^2(x)\Big)=-\frac{1}{2}\ln\big(2-2\cos(x)\big),
+\]
+which is \eqref{eq:cos}; the last form follows from $1-\cos(x)=2\sin^2\frac{x}{2}$.
+\end{proof}
+
+\section{Every real \texorpdfstring{$x$}{x}}
+
+For $x\in\R$, let $\tilde{x}=x-2\pi\left\lfloor\frac{x}{2\pi}\right\rfloor\in\left[0;2\pi\right[$ be the remainder of $x$ modulo $2\pi$.
+
+\begin{corollary}\label{cor:all}
+For every $x\in\R$, the series $\sigma(x)=\sum_{n\geq1}\frac{\sin(nx)}{n}$ converges, and
+\[
+  \sigma(x)=\begin{cases}
+    0 & \text{if } x\in 2\pi\Z,\\[2pt]
+    \dfrac{\pi-\tilde{x}}{2} & \text{otherwise.}
+  \end{cases}
+\]
+The series $\gamma(x)=\sum_{n\geq1}\frac{\cos(nx)}{n}$ converges if and only if $x\notin2\pi\Z$, and then $\gamma(x)=-\frac{1}{2}\ln(2)-\frac{1}{2}\ln\big(1-\cos(x)\big)$.
+\end{corollary}
+
+\begin{proof}
+Each term is $2\pi$-periodic in $x$, so $\sigma(x)=\sigma(\tilde{x})$ and $\gamma(x)=\gamma(\tilde{x})$, and theorem~\ref{thm:main} applies when $\tilde{x}\neq0$. If $x\in2\pi\Z$, then $\sin(nx)=0$ and $\cos(nx)=1$ for all $n$: $\sigma(x)=0$, and $\gamma(x)$ is the harmonic series, which diverges.
+\end{proof}
+
+\section{Consequences for similar series}
+
+This result gives closed forms for other trigonometric series, through the linearisation formulas $\sin^3(a)=\frac{3\sin(a)-\sin(3a)}{4}$ and $\cos^3(a)=\frac{3\cos(a)+\cos(3a)}{4}$.
+
+\begin{corollary}\label{cor:cubes}
+For every $x\in\R$, the series $\sum_{n\geq1}\frac{\sin^3(nx)}{n}$ converges, and for $x\in\left[0;2\pi\right[$,
+\begin{equation}\label{eq:sin3}
+  \sum_{n=1}^{+\infty}\frac{\sin^3(nx)}{n}=\sum_{n=1}^{+\infty}\frac{3\sin(nx)-\sin(3nx)}{4n}=\begin{cases}
+    0 & \text{if } x=0,\\
+    \frac{\pi}{4} & \text{if } 0<x<\frac{2\pi}{3},\\
+    \frac{\pi}{8} & \text{if } x=\frac{2\pi}{3},\\
+    0 & \text{if } \frac{2\pi}{3}<x<\frac{4\pi}{3},\\
+    -\frac{\pi}{8} & \text{if } x=\frac{4\pi}{3},\\
+    -\frac{\pi}{4} & \text{if } \frac{4\pi}{3}<x<2\pi,
+  \end{cases}
+\end{equation}
+the value for other real $x$ following by $2\pi$-periodicity. The series $\sum_{n\geq1}\frac{\cos^3(nx)}{n}$ converges if and only if $x\notin\frac{2\pi}{3}\Z$, and then
+\begin{equation}\label{eq:cos3}
+  \sum_{n=1}^{+\infty}\frac{\cos^3(nx)}{n}=\sum_{n=1}^{+\infty}\frac{3\cos(nx)+\cos(3nx)}{4n}=-\frac{1}{2}\ln(2)-\frac{3}{8}\ln\big(1-\cos(x)\big)-\frac{1}{8}\ln\big(1-\cos(3x)\big).
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+Going through the calculations the other way around proves the convergence: $\frac{\sin^3(nx)}{n}=\frac{3}{4}\cdot\frac{\sin(nx)}{n}-\frac{1}{4}\cdot\frac{\sin(3nx)}{n}$, so the series is a linear combination of two convergent series and its sum is $\frac{3}{4}\sigma(x)-\frac{1}{4}\sigma(3x)$. For $0<x<\frac{2\pi}{3}$, $3x\in\left]0;2\pi\right[$ and corollary~\ref{cor:all} gives
+\[
+  \frac{3}{4}\cdot\frac{\pi-x}{2}-\frac{1}{4}\cdot\frac{\pi-3x}{2}=\frac{2\pi}{8}=\frac{\pi}{4}.
+\]
+For $\frac{2\pi}{3}<x<\frac{4\pi}{3}$ and $\frac{4\pi}{3}<x<2\pi$, the remainder of $3x$ is $3x-2\pi$ and $3x-4\pi$, so $\sigma(3x)$ equals $\frac{3\pi-3x}{2}$ and $\frac{5\pi-3x}{2}$, and the sum equals $\frac{3\pi-3x-3\pi+3x}{8}=0$ and $\frac{3\pi-3x-5\pi+3x}{8}=-\frac{\pi}{4}$. For $x\in\{\frac{2\pi}{3},\frac{4\pi}{3}\}$, $3x\in2\pi\Z$ and $\sigma(3x)=0$, so the sum is $\frac{3}{4}\cdot\frac{\pi-x}{2}=\pm\frac{\pi}{8}$. For $x=0$ every term vanishes.
+
+In the same way, the general term of $\sum\frac{\cos^3(nx)}{n}$ is $\frac{3}{4}\cdot\frac{\cos(nx)}{n}+\frac{1}{4}\cdot\frac{\cos(3nx)}{n}$. If $x\notin\frac{2\pi}{3}\Z$, then $3x\notin2\pi\Z$, hence $x\notin2\pi\Z$, and both series converge by corollary~\ref{cor:all}, which gives \eqref{eq:cos3}. If $x\in2\pi\Z$, every term equals $\frac{1}{n}$ and the series diverges. If $x\in\frac{2\pi}{3}\Z\setminus2\pi\Z$, then $\gamma(x)$ converges while $\gamma(3x)$ is the harmonic series, so the sum of the two diverges.
+\end{proof}
+
+\begin{proposition}\label{prop:squares}
+The series $\sum_{n\geq1}\frac{\sin^2(nx)}{n}$ converges if and only if $x\in\pi\Z$. The series $\sum_{n\geq1}\frac{\cos^2(nx)}{n}$ diverges for every real $x$.
+\end{proposition}
+
+\begin{proof}
+By linearisation, $\frac{\sin^2(nx)}{n}=\frac{1}{2n}-\frac{\cos(2nx)}{2n}$ and $\frac{\cos^2(nx)}{n}=\frac{1}{2n}+\frac{\cos(2nx)}{2n}$. If $x\notin\pi\Z$, then $2x\notin2\pi\Z$ and $\sum\frac{\cos(2nx)}{n}$ converges by corollary~\ref{cor:all}; as $\sum\frac{1}{2n}$ diverges, both series diverge. If $x\in\pi\Z$, then $\sin(nx)=0$ and $\cos^2(nx)=1$ for all $n$: the first series is zero and the second is half the harmonic series, which diverges.
+\end{proof}

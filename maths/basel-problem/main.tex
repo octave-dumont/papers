@@ -1,0 +1,191 @@
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\frenchsetup{StandardLists=true}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{geometry}
+\geometry{hmargin=2.5cm,vmargin=2.2cm}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={Le problème de Bâle par une intégrale double},pdfauthor={Octave Dumont}}
+
+\theoremstyle{plain}
+\newtheorem{theoreme}{Théorème}
+\newtheorem{lemme}{Lemme}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\,\mathrm{d}}
+
+\title{Le problème de Bâle :\\ calcul de $\displaystyle\sum_{k\geq 1}\frac{1}{k^2}$ par une intégrale double}
+\author{Octave Dumont -- Saint-Louis de Gonzague EC1A}
+\date{Mai 2023}
+
+\begin{document}
+
+\maketitle
+
+\begin{theoreme}\label{thm:bale}
+La série de terme général $\frac{1}{k^2}$, $k\in\N^*$, converge et
+\[
+  S=\sum_{k=1}^{+\infty}\frac{1}{k^2}=\frac{\pi^2}{6}.
+\]
+\end{theoreme}
+
+\section{Introduction et convergence}
+
+Soit la suite réelle $(S_n)_{n\in\N^*}$ définie pour tout entier naturel $n$ non nul par
+\[
+  S_n=\sum_{k=1}^n\frac{1}{k^2}.
+\]
+
+\begin{proposition}\label{prop:cv}
+La suite $(S_n)$ converge, et sa limite $S$ vérifie $1\leq S\leq 2$.
+\end{proposition}
+
+\begin{proof}
+Soit $k\in\N^*$ et $x$ un réel tel que $k\leq x\leq k+1$. On a alors $\frac{1}{x^2}\geq \frac{1}{(k+1)^2}> 0$, d'où par croissance de l'intégrale, $x\mapsto \frac{1}{x^2}$ étant continue sur $[1;+\infty[$,
+\[
+  0\leq\int_k^{k+1}\frac{\mathrm{d}x}{(k+1)^2}=\frac{1}{(k+1)^2}\leq\int_k^{k+1}\frac{\mathrm{d}x}{x^2}.
+\]
+Par somme pour $k$ de $1$ à $n$, puis relation de Chasles, pour tout $n\in\N^*$,
+\[
+  \sum_{k=2}^{n+1}\frac{1}{k^2}\leq\int_1^{n+1}\frac{\mathrm{d}x}{x^2}=\bigg[-\frac{1}{x}\bigg]^{n+1}_1=1-\frac{1}{n+1},
+  \qquad\text{d'où}\qquad 1\leq S_{n+1}\leq 2-\frac{1}{n+1}\leq 2.
+\]
+La suite $(S_n)$ est croissante, car ses termes ajoutés sont positifs, et majorée par $2$ : elle converge, et par passage à la limite dans les inégalités, sa limite $S$ vérifie $1\leq S\leq 2$.
+\end{proof}
+
+La convergence ne donne pas la valeur exacte de $S$, et l'obtenir est difficile. Ce problème, connu sous le nom de \emph{problème de Bâle}, a été posé par Pietro Mengoli en 1650 et n'a été résolu par Leonhard Euler qu'en 1734. Ce document en donne une démonstration par le calcul d'une intégrale double.
+
+\section{Études préliminaires}
+
+\begin{lemme}\label{lem:impairs}
+\begin{equation}\label{eq:impairs}
+  \sum_{k=0}^{+\infty}\frac{1}{(2k+1)^2}=\frac{3}{4}S.
+\end{equation}
+\end{lemme}
+
+\begin{proof}
+Les séries des termes d'indices pairs et impairs convergent par comparaison avec la série de terme général $\frac{1}{k^2}$, à termes positifs. Par séparation des termes pairs et impairs, on obtient
+\[
+  S=\sum_{k=0}^{+\infty}\frac{1}{(2k+1)^2}+\sum_{k=1}^{+\infty}\frac{1}{(2k)^2}=\sum_{k=0}^{+\infty}\frac{1}{(2k+1)^2}+\frac{1}{4}S. \qedhere
+\]
+\end{proof}
+
+\begin{lemme}\label{lem:moments}
+Pour tout $n\in\N$, l'intégrale $\int_0^1x^n\ln(x)\dd x$ converge et
+\begin{equation}\label{eq:moments}
+  -\int_0^1x^n\ln(x)\dd x=\frac{1}{(n+1)^2}.
+\end{equation}
+\end{lemme}
+
+\begin{proof}
+Soit $n\in\N$. La fonction $x\mapsto x^n\ln(x)$ est continue sur $\R_+^*$ comme produit de fonctions qui le sont. Pour tout réel $t\in\,]0;1]$, on pose
+\[
+  I(t)=\int_t^1x^n\ln(x)\dd x=\int_t^1u(x)v'(x)\dd x,
+  \qquad\text{avec}\qquad
+  \begin{alignedat}{2}
+  u(x) &= \ln(x), \quad & v(x) &= \frac{x^{n+1}}{n+1},\\
+  u'(x) &= \frac{1}{x}, \quad & v'(x) &= x^n,
+  \end{alignedat}
+\]
+les fonctions $u$ et $v$ étant $C^1$ sur $\R_+^*$. En intégrant par parties, on a donc
+\begin{equation}\label{eq:ipp}
+  I(t)=\bigg[\frac{x^{n+1}}{n+1}\ln(x)\bigg]^1_t-\int_t^1\frac{x^{n}}{n+1}\dd x=-\frac{t^{n+1}}{n+1}\ln(t)-\frac{1}{(n+1)^2}+\frac{t^{n+1}}{(n+1)^2}.
+\end{equation}
+Par croissances comparées, $t^{n+1}\ln(t)\to0$ quand $t\to0$. Donc $I(t)$ admet une limite finie quand $t\to0$ : l'intégrale converge et vaut $-\frac{1}{(n+1)^2}$.
+\end{proof}
+
+\section{Calcul de \texorpdfstring{$S$}{S} par le biais d'une intégrale}
+
+\begin{proposition}\label{prop:integrale}
+L'intégrale ci-dessous converge et
+\begin{equation}\label{eq:Sint}
+  S=\frac{4}{3}\int_0^1\frac{-\ln(x)}{1-x^2}\dd x.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Notons $h(x)=\frac{-\ln(x)}{1-x^2}$ pour $x\in\,]0;1[$ ; $h$ est continue et positive. Pour $x\in\,]0;1[$, l'inégalité $\ln(y)\leq y-1$ appliquée à $y=\frac{1}{x}$ donne $0\leq-\ln(x)\leq\frac{1-x}{x}$, donc
+\begin{equation}\label{eq:majh}
+  0\leq h(x)\leq\frac{1-x}{x(1-x^2)}=\frac{1}{x(1+x)}.
+\end{equation}
+Ainsi $h$ est bornée sur $\left[\frac{1}{2};1\right[$, et $h(x)\leq\frac{4}{3}(-\ln(x))$ sur $\left]0;\frac{1}{2}\right]$, où $1-x^2\geq\frac{3}{4}$ : l'intégrale de $h$ sur $]0;1[$ converge, par comparaison avec $-\ln$ d'après le lemme~\ref{lem:moments}.
+
+Soit $N\in\N$. Pour $x\in\,]0;1[$, la somme géométrique finie donne $\sum_{k=0}^{N}x^{2k}=\frac{1-x^{2N+2}}{1-x^2}$. Par linéarité de l'intégrale et d'après \eqref{eq:moments},
+\[
+  \sum_{k=0}^{N}\frac{1}{(2k+1)^2}=\int_0^1\Big(\sum_{k=0}^{N}x^{2k}\Big)(-\ln(x))\dd x=\int_0^1h(x)\dd x-R_N,
+  \qquad\text{où}\qquad R_N=\int_0^1x^{2N+2}h(x)\dd x .
+\]
+D'après \eqref{eq:majh}, $0\leq x^{2N+2}h(x)\leq\frac{x^{2N+1}}{1+x}\leq x^{2N+1}$, donc $0\leq R_N\leq\frac{1}{2N+2}$ et $R_N\to0$. Par passage à la limite $N\to+\infty$, le lemme~\ref{lem:impairs} donne $\frac{3}{4}S=\int_0^1h(x)\dd x$.
+\end{proof}
+
+\begin{lemme}\label{lem:ln}
+Pour tout $x\in\,]0;1[$,
+\begin{equation}\label{eq:lnint}
+  \frac{-\ln(x)}{1-x^2}=\int_0^{+\infty}\frac{y}{(1+y^2)(1+x^2y^2)}\dd y .
+\end{equation}
+\end{lemme}
+
+\begin{proof}
+Soit $x\in\,]0;1[$. On pose, pour $y\geq0$, $\varphi(y)=\frac{1}{2}\ln\Big(\frac{1+x^2y^2}{1+y^2}\Big)$. On a $\varphi(0)=0$ et $\lim_{y\to+\infty}\varphi(y)=\frac{1}{2}\ln(x^2)=\ln(x)$, par continuité du logarithme. D'après la formule de la dérivée du logarithme,
+\[
+  \varphi'(y)=\frac{1}{2}\cdot\frac{2yx^2(1+y^2)-(1+x^2y^2)2y}{(1+y^2)^2}\cdot\frac{1+y^2}{1+x^2y^2}
+  =\frac{y(x^2+x^2y^2-1-x^2y^2)}{(1+y^2)(1+x^2y^2)}
+  =\frac{-y(1-x^2)}{(1+y^2)(1+x^2y^2)}.
+\]
+Donc $\int_0^{A}\varphi'(y)\dd y=\varphi(A)\to\ln(x)$ quand $A\to+\infty$ : l'intégrale de $\varphi'$ sur $[0;+\infty[$ converge et vaut $\ln(x)$. On conclut en divisant par $-(1-x^2)\neq0$.
+\end{proof}
+
+\section{Calcul de l'intégrale double et conclusion}
+
+\begin{proof}[Démonstration du théorème~\ref{thm:bale}]
+D'après la proposition~\ref{prop:integrale} et le lemme~\ref{lem:ln},
+\[
+  S=\frac{4}{3}\int_0^1\int_0^{+\infty}\frac{y}{(1+y^2)(1+x^2y^2)}\dd y\dd x .
+\]
+La fonction intégrée est continue et positive sur $[0;1]\times[0;+\infty[$. Le théorème de Fubini-Tonelli, valable pour les fonctions positives, permet donc d'intervertir les intégrales. Pour $y>0$, on reconnaît la dérivée de $x\mapsto\frac{1}{y}\arctan(xy)$, d'où
+\[
+  \int_0^1\frac{\mathrm{d}x}{1+x^2y^2}=\frac{1}{y}\Big[\arctan(xy)\Big]_{x=0}^{x=1}=\frac{\arctan(y)}{y}.
+\]
+Ainsi
+\[
+  S=\frac{4}{3}\int_0^{+\infty}\frac{y}{1+y^2}\cdot\frac{\arctan(y)}{y}\dd y=\frac{2}{3}\int_0^{+\infty}\frac{2\arctan(y)}{1+y^2}\dd y=\frac{2}{3}\Big[\arctan^2(y)\Big]_0^{+\infty}.
+\]
+Or $\arctan$ est la bijection réciproque de la restriction de $\tan$ à $\left]-\frac{\pi}{2};\frac{\pi}{2}\right[$, et $\tan(y)\to+\infty$ quand $y\to\frac{\pi}{2}^-$, d'où $\lim_{y\to+\infty}\arctan(y)=\frac{\pi}{2}$. On conclut par continuité de $Y\mapsto Y^2$ :
+\[
+  S=\frac{2}{3}\bigg(\Big(\frac{\pi}{2}\Big)^2-0^2\bigg)=\frac{2}{3}\cdot\frac{\pi^2}{4}=\frac{\pi^2}{6}. \qedhere
+\]
+\end{proof}
+
+\section*{Exercice}
+
+\begin{enumerate}[label=\textbf{\arabic*)},leftmargin=*]
+  \item
+  \begin{enumerate}[label=\alph*)]
+    \item Démontrer que la série de terme général $\frac{1}{n^2}$, $n\in\N^*$, converge. On note $S$ sa somme.
+    \item Montrer que la somme des termes d'indices impairs de la série vaut $\frac{3}{4}S$.
+  \end{enumerate}
+  \item
+  \begin{enumerate}[label=\alph*)]
+    \item Calculer $\int_0^1x^n\ln(x)\dd x$ en fonction de l'entier naturel $n$.
+    \item En s'appuyant sur la somme des termes impairs et sur l'inégalité $-\ln(x)\leq\frac{1-x}{x}$, montrer que $S=\frac{4}{3}\int_0^1\frac{-\ln(x)}{1-x^2}\dd x$.
+  \end{enumerate}
+  \item Montrer que pour tout $x\in\,]0;1[$, $\lim_{y\to+\infty}\frac{1}{2}\ln\Big(\frac{1+x^2y^2}{1+y^2}\Big)=\ln(x)$. En déduire l'expression de $S$ sous forme d'intégrale double.
+  \item
+  \begin{enumerate}[label=\alph*)]
+    \item On rappelle que $(\arctan(u))'=\frac{u'}{1+u^2}$. En admettant que l'ordre d'intégration d'une fonction positive peut être interverti (théorème de Fubini-Tonelli), montrer que
+    \[S=\frac{4}{3}\int_0^{+\infty}\frac{\arctan(y)}{1+y^2}\dd y.\]
+    \item Calculer $\lim_{y\to+\infty}\arctan(y)$.
+    \item En déduire la valeur de $S$.
+  \end{enumerate}
+\end{enumerate}
+
+\end{document}

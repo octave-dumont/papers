@@ -1,0 +1,395 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{listings}
+\usepackage{amssymb}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, urlcolor=blue, linkcolor=black}
+\lstset{
+    escapeinside={(*@}{@*)},
+    basicstyle=\ttfamily\small, % Code in typewriter font
+    columns=fullflexible,       % Natural spacing for \texttt
+    keepspaces=true,            % Keep the spaces of the code
+    breaklines=true,            % Break long lines
+    showstringspaces=false,     % No visible-space glyph inside strings
+    upquote=true,               % Straight quotes, so the code can be copied
+}
+\usepackage{tcolorbox}
+
+\title{\textbf{How Central Bankers' Speeches Influence Financial Markets: Machine-Learning Forecasts}}
+\author{Octave Dumont \and Magloire Guillet}
+\date{February 2025}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\Huge{\textit{ChallengeData by }\textrm{ENS-PSL} \textit{and} Natixis}
+\end{center}
+
+\section*{Description of the challenge}
+The challenge, ``Bankers and markets'' (challenge 70 of ChallengeData), can be found at the following link:
+
+\url{https://challengedata.ens.fr/participants/challenges/70/}
+
+
+\subsection*{Objective}
+The goal is to understand how financial \textbf{markets react} when \textbf{central bankers} of the Fed and the ECB deliver official \textbf{speeches}.
+The key points are:
+\begin{itemize}
+    \item \textbf{Input:} Transformed versions of the speeches, processed by a predefined BERT-style transformer into feature vectors.
+    \item \textbf{Output:} The mean price evolution of a collection of 39 different time series corresponding to 13 different markets, each measured at 3 different time scales.
+\end{itemize}
+
+\subsection*{Time Scales}
+We are not interested in very short-term effects (e.g. between the beginning of the speech and the close of the day) or in leaking effects. Each variation is relative and measured from the closing price on the day of the speech, at:
+\begin{enumerate}
+    \item a 1-day lag,
+    \item a 1-week lag,
+    \item a 2-week lag.
+\end{enumerate}
+\newpage
+\subsection*{Markets}
+The 13 markets analyzed are as follows:
+\begin{itemize}
+    \item \textrm{\textbf{VIX:}} Index of the volatility of US stocks.
+    \item \textrm{\textbf{V2X:}} Index of the volatility of European stocks.
+    \item \textrm{\textbf{EURUSD:}} Exchange rate between the euro and the US dollar.
+    \item \textrm{\textbf{EURUSDV1M:}} Implied volatility of at-the-money 1-month options on EURUSD.
+    \item \textrm{\textbf{SPX:}} S\&P 500 index of US stocks.
+    \item \textrm{\textbf{SX5E:}} Euro Stoxx 50 index of euro-area stocks.
+    \item \textrm{\textbf{SRVIX:}} Swap Rate Volatility Index, an interest rate volatility index.
+    \item \textrm{\textbf{CVIX:}} Crypto Volatility Index, representing cryptocurrency volatility.
+    \item \textrm{\textbf{MOVE:}} Bond market volatility index developed by Merrill Lynch.
+    \item \textrm{\textbf{USGG2YR:}} Yield of US government bonds with a 2-year maturity.
+    \item \textrm{\textbf{USGG10YR:}} Yield of US government bonds with a 10-year maturity.
+    \item \textrm{\textbf{GDBR2YR:}} Yield of German government bonds with a 2-year maturity.
+    \item \textrm{\textbf{GDBR10YR:}} Yield of German government bonds with a 10-year maturity.
+\end{itemize}
+
+\subsection*{Description of the Data}
+\subsubsection*{Training Data}
+\begin{itemize}
+    \item \textbf{x\_train.csv:} $(2024, 768)$ array. Each row represents one speech, which has been processed by a BERT-style transformer to produce a 768-dimensional numerical representation. These representations encode the meaning and context of the speech in a form that machines can process.
+    \item \textbf{y\_train.csv:} $(2024, 39)$ array. Each row holds the relative market variations following the speech in the same row of \texttt{x\_train}.
+\end{itemize}
+
+\subsubsection*{Test Data}
+\begin{itemize}
+    \item \textbf{x\_test.csv:} $(415, 768)$ array. Each row represents one speech, delivered on dates different from those in the training data.
+    \item \textbf{Submission:} Participants must submit a $(415, 39)$ CSV file with the predicted market moves.
+\end{itemize}
+
+\subsection*{Benchmark Description}
+The benchmark is implemented with the \texttt{xgboost} library, through its scikit-learn interface (\texttt{XGBRegressor}).
+
+\subsubsection*{Model Details}
+Each of the 39 output dimensions is handled independently, with the following parameters:
+\begin{itemize}
+    \item \texttt{n\_estimators=100},
+    \item \texttt{max\_depth=5},
+    \item \texttt{eta=0.1},
+    \item \texttt{subsample=0.7},
+    \item \texttt{colsample\_bytree=0.8},
+    \item \texttt{scoring='neg\_mean\_squared\_error'} (a model-selection criterion, not a parameter of the trees).
+\end{itemize}
+
+\subsubsection*{Performance Metric}
+The metric is the root-mean-square error (RMSE) between the predicted market moves and the real market moves, pooled over all speeches and all 39 outputs:
+\[
+\mathrm{loss}(\hat{y}, y) = \sqrt{\frac{1}{415 \times 39}\sum_{i=1}^{415}\sum_{m = 1}^{39} \left(\hat{y}_{i,m} - y_{i,m}\right)^2}~.
+\]
+This RMSE is different from the one computed by scikit-learn's \texttt{mean\_squared\_error} with \texttt{squared=False}, which averages the 39 per-column RMSEs; by concavity of the square root, that average is never larger than the pooled RMSE.
+\begin{itemize}
+    \item The challenge page reports an RMSE close to 20 for the \textbf{benchmark}, with a score of \textbf{18.39} on the public test set, against a training RMSE close to 10.
+    \item This gap between test and training error comes from the limited number of training samples (2,024) relative to the input dimension (768), which limits the predictive power.
+\end{itemize}
+
+\newpage
+\section*{Hyperparameter Optimization for XGBoost}
+\subsection*{Manual Parameter Tuning}
+By tuning the parameters of the model by hand, one can already obtain an efficient result. Here is the code we used to train the model; the features are standardized, then reduced by a principal component analysis that keeps 99\% of their variance, and the hyperparameters, left unspecified below, are set in the experiments that follow:
+\begin{tcolorbox}[colback=gray!5, colframe=gray!80, title=Python code for model training]
+\begin{lstlisting}[language=Python]
+import pandas as pd
+import numpy as np
+import xgboost as xgb
+from sklearn.metrics import make_scorer
+from sklearn.decomposition import PCA
+from sklearn.preprocessing import StandardScaler
+import joblib
+
+def loss(x, y):
+    # Challenge metric: RMSE pooled over all rows and all 39 outputs
+    return np.sqrt(np.mean((np.asarray(x) - np.asarray(y))**2))
+
+x_csv = pd.read_csv('x_train_ACFqOMF.csv')
+y_csv = pd.read_csv('y_train_HNMbC27.csv')
+y_csv = y_csv.iloc[:, 1:]
+X_train = x_csv.to_numpy()
+Y_train = y_csv.to_numpy()
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+
+pca = PCA(n_components=0.99)
+X_train_reduced = pca.fit_transform(X_train)
+print(f"Number of dimensions after PCA : {X_train_reduced.shape[1]}")
+
+custom_scorer = make_scorer(loss, greater_is_better=False)
+
+model = xgb.XGBRegressor(n_estimators=(*@{\textcolor{red}{?}}@*), max_depth=(*@{\textcolor{red}{?}}@*), eta=(*@{\textcolor{red}{?}}@*), subsample=(*@{\textcolor{red}{?}}@*), colsample_bytree=(*@{\textcolor{red}{?}}@*))
+
+model.fit(X_train_reduced, Y_train)
+y_pred = model.predict(X_train_reduced)
+
+print("Loss :", loss(Y_train, y_pred))
+\end{lstlisting}
+\end{tcolorbox}
+\begin{tcolorbox}[colback=gray!5, colframe=gray!80, title=Python code for the test predictions]
+\begin{lstlisting}[language=Python]
+x_testcsv = pd.read_csv('x_test_pf4T2aK.csv')
+x_test = x_testcsv.to_numpy()
+X_test = scaler.transform(x_test)
+
+joblib.dump(pca, 'pca_model.pkl')
+pca_loaded = joblib.load('pca_model.pkl')
+X_test_reduced = pca_loaded.transform(X_test)
+
+y_test = model.predict(X_test_reduced)
+columns = [
+    "Diff_VIX_1d", "Diff_VIX_1w", "Diff_VIX_2w",
+    "Diff_V2X_1d", "Diff_V2X_1w", "Diff_V2X_2w",
+    "Diff_EURUSD_1d", "Diff_EURUSD_1w", "Diff_EURUSD_2w",
+    "Diff_EURUSDV1M_1d", "Diff_EURUSDV1M_1w", "Diff_EURUSDV1M_2w",
+    "Diff_USGG10YR_1d", "Diff_USGG10YR_1w", "Diff_USGG10YR_2w",
+    "Diff_USGG2YR_1d", "Diff_USGG2YR_1w", "Diff_USGG2YR_2w",
+    "Diff_GDBR10YR_1d", "Diff_GDBR10YR_1w", "Diff_GDBR10YR_2w",
+    "Diff_GDBR2YR_1d", "Diff_GDBR2YR_1w", "Diff_GDBR2YR_2w",
+    "Diff_SX5E_1d", "Diff_SX5E_1w", "Diff_SX5E_2w",
+    "Diff_SPX_1d", "Diff_SPX_1w", "Diff_SPX_2w",
+    "Diff_SRVIX_1d", "Diff_SRVIX_1w", "Diff_SRVIX_2w",
+    "Diff_CVIX_1d", "Diff_CVIX_1w", "Diff_CVIX_2w",
+    "Diff_MOVE_1d", "Diff_MOVE_1w", "Diff_MOVE_2w"
+]
+submission = pd.DataFrame(y_test, columns=columns)
+
+submission.to_csv("y_test_output.csv", index=False)
+print("File successfully generated")
+\end{lstlisting}
+\end{tcolorbox}
+\noindent The method \texttt{scaler.transform} standardizes the test features with the mean and variance of the training set, so that the PCA fitted on the training data applies to them unchanged.\footnote{Our first submission standardized the test features with their own statistics, through \texttt{fit\_transform}; the later pipeline, shown in the hyperparameter search below, uses the training statistics as above.} The regressor trains with the default squared-error objective of XGBoost, \texttt{reg:squarederror}, which is the objective that matches the RMSE metric; the scorer \texttt{custom\_scorer} serves for model selection in the cross-validated search below.
+
+\medskip
+\noindent The training losses reported below were computed with the first version of \texttt{loss}, which summed over the first 415 rows only (the size of the test set); they are in-sample errors on those rows. An example of parameters that achieved a significant reduction in loss is presented below:
+\begin{tcolorbox}[colback=gray!5, colframe=gray!80, title=Overfitted model parameters]
+\begin{lstlisting}[language=Python]
+model = xgb.XGBRegressor(n_estimators=150, max_depth=8, eta=0.05, subsample=0.8, colsample_bytree=0.7)
+\end{lstlisting}
+\end{tcolorbox}
+\begin{tcolorbox}[colback=black, colframe=black!70, coltext=green, title=Overfitted model result]
+\begin{lstlisting}[language=Python]
+Loss : 1.636415805950357
+\end{lstlisting}
+\end{tcolorbox}
+However, such a low training loss, far below the benchmark's training RMSE of about 10, points to \textbf{overfitting}. To mitigate this, we propose the following adjustments:
+\begin{itemize}
+    \item Lower the \texttt{eta} parameter (learning rate).
+    \item Decrease \texttt{n\_estimators}.
+    \item Reduce \texttt{subsample} or \texttt{colsample\_bytree}, so that each tree is trained on a smaller random subset of the speeches or of the features, which decorrelates the trees.
+    \item Reduce \texttt{max\_depth} to avoid over-specialization.
+\end{itemize}
+Reducing overfitting with these changes raised the error on the training data, but should improve generalization. Here are the parameters we arrived at:
+\begin{tcolorbox}[colback=gray!5, colframe=gray!80, title=Reduced-overfitting model parameters]
+\begin{lstlisting}[language=Python]
+model = xgb.XGBRegressor(n_estimators=150, max_depth=7, eta=0.03, subsample=0.5, colsample_bytree=0.7)
+\end{lstlisting}
+\end{tcolorbox}
+\begin{tcolorbox}[colback=black, colframe=black!70, coltext=green, title=Reduced-overfitting model result]
+\begin{lstlisting}[language=Python]
+Loss : 8.453873488205772
+\end{lstlisting}
+\end{tcolorbox}
+
+\noindent Reducing overfitting further degraded the fit too much, which is why we did not pursue that direction, as the following models show:
+\begin{tcolorbox}[colback=gray!5, colframe=gray!80, title=No-overfitting model parameters]
+\begin{lstlisting}[language=Python]
+model = xgb.XGBRegressor(n_estimators=100, max_depth=6, eta=0.03, subsample=0.5, colsample_bytree=0.6)
+\end{lstlisting}
+\end{tcolorbox}
+\begin{tcolorbox}[colback=black, colframe=black!70, coltext=green, title=No-overfitting model result]
+\begin{lstlisting}[language=Python]
+Loss : 13.488449149370611
+\end{lstlisting}
+\end{tcolorbox}
+\begin{tcolorbox}[colback=gray!5, colframe=gray!80, title=Low-eta model parameters]
+\begin{lstlisting}[language=Python]
+model = xgb.XGBRegressor(n_estimators=100, max_depth=7, eta=0.02, subsample=0.7, colsample_bytree=0.7)
+\end{lstlisting}
+\end{tcolorbox}
+\begin{tcolorbox}[colback=black, colframe=black!70, coltext=green, title=Low-eta model result]
+\begin{lstlisting}[language=Python]
+Loss : 13.597872929262405
+\end{lstlisting}
+\end{tcolorbox}
+\noindent Stronger regularization pushed the training loss above 20, the level of the benchmark's test error, so these runs are not detailed here.
+
+\subsection*{Manual Models Comparison}
+The test labels are hidden, so the models cannot be scored on the test set directly. To evaluate which model is the most likely to generalize well, we instead compared the predictions of the models on the test inputs with each other: Table~\ref{tab:pairwise} gives, for each pair of models, the challenge loss between their two prediction matrices. If the models perform reasonably well, their predictions all lie close to the actual output. Consequently, a model whose predictions are close to those of all the others sits near the consensus of the group, and a low mean distance to the other models is a proxy for good generalization.
+
+\begin{table}[ht]
+\centering
+
+\textbf{Legend:}
+\begin{itemize}
+    \item \textrm{N.O.M.}: No-overfitting model
+    \item \textrm{R.O.M.}: Reduced-overfitting model
+    \item \textrm{L.E.M.}: Low-eta model
+    \item \textrm{M.M.}: Magloire Guillet's model
+    \item \textrm{O.M.}: Overfitted model
+\end{itemize}
+
+\vspace{0.5cm}
+
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{Model} & \textrm{N.O.M.} & \textrm{R.O.M.} & \textrm{L.E.M.} & \textrm{M.M.}  & \textrm{O.M.}  \\ \hline
+\textrm{N.O.M.}   & -            & 4.3946       & 4.2137       & 10.4474      & 5.4771       \\ \hline
+\textrm{R.O.M.}   & 4.3946       & -            & 5.5633       & 10.1840      & 5.1221       \\ \hline
+\textrm{L.E.M.}   & 4.2137       & 5.5633       & -            & 10.9592      & 5.7900       \\ \hline
+\textrm{M.M.}    & 10.4474      & 10.1840      & 10.9592      & -            & 10.4188      \\ \hline
+\textrm{O.M.}    & 5.4771       & 5.1221       & 5.7900       & 10.4188      & -            \\ \hline
+\textbf{Mean} & 6.1332 & 6.3160 & 6.6316 & 10.5024 & 6.7020 \\ \hline
+\end{tabular}
+
+\vspace{0.1cm}
+\caption{Pairwise losses between the test-set predictions of the five models, and mean loss of each model to the four others}
+\label{tab:pairwise}
+\end{table}
+Magloire Guillet's model stands apart from the four models of this report (losses above 10 to all of them). Among those four, the \textbf{no-overfitting model} is the most central, with a mean loss of 6.13 to the four other models (4.70 when M.M. is left out), closely followed by the \textbf{reduced-overfitting model}, at 6.32 (5.03). The reduced-overfitting model fits the training data much better than the no-overfitting model (training loss 8.45 against 13.49) while agreeing almost as closely with the rest of the group. Being the best balance between accuracy and overfitting, it was our choice.
+
+A first submission with this model scored $\textbf{18.2217}$ on the public test set, which allowed us to outperform the benchmark (18.39).
+
+\newpage
+\subsection*{Hyperparameter Optimization Using \texttt{RandomizedSearchCV}}
+A more systematic approach to hyperparameter optimization uses an exhaustive or a randomized grid search. While this method explores a broader parameter space, it comes at the cost of significantly increased computation time.
+
+\begin{tcolorbox}[colback=gray!5, colframe=gray!80, title=Code for the hyperparameter search]
+\begin{lstlisting}[language=Python]
+from sklearn.model_selection import RandomizedSearchCV, cross_val_score
+from joblib import parallel_backend
+
+param_grid = {
+    'n_estimators': [130, 100, 150],
+    'max_depth': [5, 7, 8],
+    'eta': [0.02, 0.03, 0.05],
+    'subsample': [0.5, 0.7, 0.9],
+    'colsample_bytree': [0.6, 0.7, 0.8]
+}
+
+model = xgb.XGBRegressor(tree_method='hist', verbosity=1, random_state=42)
+custom_scorer = make_scorer(loss, greater_is_better=False)
+
+with parallel_backend('threading'):
+    grid_search = RandomizedSearchCV(
+        estimator=model,
+        param_distributions=param_grid,
+        scoring=custom_scorer,
+        n_iter=20,
+        cv=3,
+        verbose=2,
+        random_state=42,
+        n_jobs=-1,
+        return_train_score=True
+    )
+    grid_search.fit(X_train_reduced, Y_train)
+
+best_model = grid_search.best_estimator_
+print("Best hyperparameters :", grid_search.best_params_)
+
+with parallel_backend('threading'):
+    scores = cross_val_score(best_model, X_train_reduced, Y_train, cv=5, scoring=custom_scorer, n_jobs=-1)
+# The scorer returns minus the RMSE, so the mean RMSE is -scores.mean()
+print("Mean loss after cross validation:", -scores.mean())
+
+best_model.fit(X_train_reduced, Y_train)
+\end{lstlisting}
+\end{tcolorbox}
+\begin{tcolorbox}[colback=gray!5, colframe=gray!80, title=Code for the test predictions of the selected model]
+\begin{lstlisting}[language=Python]
+x_test_csv = pd.read_csv('x_test_pf4T2aK.csv')
+x_test = x_test_csv.to_numpy()
+X_test = scaler.transform(x_test)
+X_test_reduced = pca.transform(X_test)
+
+y_test = best_model.predict(X_test_reduced)
+
+submission = pd.DataFrame(y_test, columns=columns)
+submission.to_csv("y_test_output_randomized.csv", index=False)
+print("File successfully generated.")
+\end{lstlisting}
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=black, colframe=black!70, coltext=green, title=Hyperparameter search result]
+\begin{lstlisting}[language=Python]
+Best hyperparameters : {'subsample': 0.5, 'n_estimators': 150, 'max_depth': 7, 'eta': 0.05, 'colsample_bytree': 0.8}
+\end{lstlisting}
+\end{tcolorbox}
+The search samples 20 of the $3^5 = 243$ configurations of the grid and cross-validates each of them on 3 folds, that is 60 model fits, before the selected configuration is refitted on the whole training set.
+
+\subsection*{Final outcome}
+Our first submission, with the \textrm{R.O.M.} model, scored $18.2217$ on the public test set, thus \textbf{beating} the \textbf{benchmark} (18.39). The model's performance could still be refined further.
+
+\medskip
+\noindent The hyperparameter search showed that a \textbf{low} \texttt{subsample} level and about 150 estimators performed best within the grid. Building on this, we adjusted the parameters by hand to reduce the loss and identified the following combination as an efficient one:
+\begin{tcolorbox}[colback=gray!5, colframe=gray!80, title=Submission model parameters]
+\begin{lstlisting}[language=Python]
+model = xgb.XGBRegressor(n_estimators=153, max_depth=6, eta=0.045, subsample=0.58, colsample_bytree=0.82)
+\end{lstlisting}
+\end{tcolorbox}
+\noindent We then computed the mutual losses between \textbf{25 models}, and the results singled out this combination as the best one. We therefore submitted these parameters, which reduced the loss to \textbf{17.5543} and ranked us \textbf{11th} in the challenge when this report was written.
+\end{document}
+
+Loss : 0 : 13.903039586335208
+142 7 0.013623705462890065 0.7103345842061799 0.6815189632134233
+Fichier 0 généré avec succès.
+
+Loss : 1 : 8.705696375178935
+114 6 0.04579096829030414 0.5496159909652767 0.6717517033227792
+Fichier 1 généré avec succès.
+Loss : 2 : 5.095316349983327
+82 7 0.059175920039395986 0.9351727661544458 0.7701965640320282
+Fichier 2 généré avec succès.
+Loss : 3 : 15.076376284705468
+122 5 0.02208501561794792 0.7625796242778287 0.6949278695331758
+Fichier 3 généré avec succès.
+Loss : 4 : 6.298552250399741
+152 6 0.045752192840703115 0.5773839526707261 0.8242937991680909
+Fichier 4 généré avec succès.
+n_estimators=152, max_depth=6, eta=0.045752192840703115,subsample=0.5773839526707261, colsample_bytree=0.8242937991680909,scoring=custom_scorer
+Loss : 5 : 9.919934576488272
+140 5 0.04007608086506598 0.7692642709799895 0.7837014724003342
+Fichier 5 généré avec succès.
+Loss : 6 : 16.337212790237597
+68 5 0.03497335753656103 0.575281588982529 0.7051319085595219
+Fichier 6 généré avec succès.
+Loss : 7 : 12.950635069458572
+61 5 0.057423579173310486 0.9647163607380634 0.5769743057168165
+Fichier 7 généré avec succès.
+Loss : 8 : 2.711728135568825
+162 7 0.04487301649558482 0.8744537409244797 0.577891316145065
+Fichier 8 généré avec succès.
+Loss : 9 : 16.387249373798422
+62 5 0.03581469424859571 0.6996677636422046 0.6982296676529727
+Fichier 9 généré avec succès.
+Loss : 10 : 20.166128268612532
+90 7 0.010085838023777558 0.5378546730656568 0.6800654990172051

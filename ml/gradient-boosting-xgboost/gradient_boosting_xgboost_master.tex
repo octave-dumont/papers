@@ -1,0 +1,375 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{fullpage}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\begin{document}
+
+\title{Gradient Boosting and XGBoost: A Rigorous Theoretical Treatment}
+\author{Octave Dumont}
+\date{June 2025}
+\maketitle
+
+\paragraph{Notation.} Throughout, $i \in \{1,\dots,n\}$ indexes training instances, $k \in \{1,\dots,p\}$ features, $m$ boosting iterations and $j$ the leaves of a tree. $\ell$ is the loss, $\widehat{R}$ the empirical risk, $\mathcal{B}$ the class of base learners, $g$ and $h$ first and second derivatives of the loss, $G$ and $H$ their sums over a leaf, and $\eta$ the learning rate.
+
+\section{Risk Minimization and Empirical Risk Framework}
+Machine learning tasks can be broadly framed as finding a function $f: \mathcal{X} \to \mathbb{R}$ (a prediction for regression, a real-valued score for classification) that minimizes some measure of error with respect to the true outcomes. Let $(X,Y)$ be random variables with $X \in \mathcal{X}$ and $Y \in \mathcal{Y}$. We assume a \textbf{loss function} $\ell: \mathcal{Y} \times \mathbb{R} \to \mathbb{R}_{\ge 0}$ that evaluates the discrepancy $\ell(y, f(x))$ between a true outcome $y$ and a prediction $f(x)$. Common examples include the squared loss $\ell(y, \hat{y}) = (y - \hat{y})^2$ for regression and the logistic loss $\ell(y, \hat{y}) = \log(1 + \exp(-y\hat{y}))$ for binary classification (where $y \in \{-1,+1\}$). The goal is to find a function $f^*$ that minimizes the \textbf{risk}, defined as the expected loss:
+\[
+f^* \;=\; \arg\min_{f \in \mathcal{F}} \; R(f), \qquad R(f) \;=\; \mathbb{E}_{(X,Y)}[\,\ell(Y, f(X))\,]~,
+\]
+where $\mathcal{F}$ is a hypothesis space of allowable functions (which could be very broad, e.g. all measurable functions). In practice, the data-generating distribution is unknown, so one works with a training sample $D_n = \{(x_i,y_i)\}_{i=1}^n$. The \textbf{empirical risk} (training loss) is
+\[
+\widehat{R}(f) \;=\; \sum_{i=1}^n \ell(y_i,\; f(x_i))~,
+\]
+where the usual factor $1/n$ is dropped: it does not change the minimizer, and the unnormalized sum is the form XGBoost optimizes. The learning problem becomes $\min_{f \in \mathcal{F}} \widehat{R}(f)$, often with additional regularization constraints. This is known as \textbf{empirical risk minimization (ERM)}.
+
+\begin{remark}
+For classification tasks, $Y$ is discrete: binary labels can be coded in $\{0,1\}$ or in $\{-1,+1\}$, and the logistic loss above uses the second coding. The function $f(x)$ is then a real-valued \emph{score} or log-odds that is converted to a class probability or decision. A differentiable surrogate loss (such as the logistic or exponential loss) is used in place of the $0$-$1$ misclassification loss to make optimization tractable. For regression, $Y$ is numerical and $f(x)$ directly predicts that value, using losses like squared error which are naturally differentiable.
+\end{remark}
+
+\section{Additive Models and Optimization in Function Space}
+Directly minimizing $\widehat{R}(f)$ over a rich function class can be intractable. \textbf{Boosting} addresses this by restricting $f$ to be an \emph{additive model} built from simpler \textit{base learners}. We first formalize these concepts:
+
+\begin{definition}[Base Learners]\label{def:base}
+A base learner is a relatively simple function (often called a \emph{weak learner}) taken from a restricted class $\mathcal{B}$. For example, $\mathcal{B}$ could be the set of all decision tree stumps (trees of depth 1). We denote a base learner by $b(x; \alpha) \in \mathcal{B}$, where $\alpha$ parameterizes the function (e.g. the split and the two leaf values of a stump).
+\end{definition}
+
+\begin{definition}[Additive Model]\label{def:additive}
+An additive model of $M$ base learners is a function of the form
+\[
+F_M(x) \;=\; F_0(x) + \sum_{m=1}^M \beta_m\, b(x; \alpha_m)~,
+\]
+where $F_0$ is a constant, each $b(\cdot\,; \alpha_m) \in \mathcal{B}$ and $\beta_m \in \mathbb{R}$ is a scaling coefficient (which may be absorbed into the parameters of $b$). Boosting takes $\mathcal{F}$ to be the set of all such additive combinations (for all $M$ and all choices of parameters). Typically $F_0$ is the best constant, $F_0 = \arg\min_c \sum_i \ell(y_i, c)$; for the squared loss it is the average of the $y_i$.
+\end{definition}
+
+Boosting algorithms greedily construct an additive model by starting from $F_0$ and adding one new base learner at each iteration. At iteration $m$, one seeks $b_m \in \mathcal{B}$ and a weight $\beta_m$ to add to the model:
+\[
+F_m(x) \;=\; F_{m-1}(x) + \beta_m\, b_m(x)~,
+\]
+such that $\widehat{R}(F_m)$ is significantly smaller than $\widehat{R}(F_{m-1})$. The challenge is how to choose $b_m$ and $\beta_m$ optimally.
+
+Notably, this procedure can be viewed as \textbf{functional optimization}: we are performing a kind of gradient descent in the space of functions. Friedman~\cite{Friedman2001} showed that boosting can be interpreted as an \emph{approximate steepest descent} in function space by using the gradients of the loss at the current model predictions. We next derive the canonical gradient boosting algorithm to illustrate this viewpoint.
+
+\section{Gradient Boosting: Algorithm and Theory}
+We wish to approximately solve the minimization of $\widehat{R}(F)$ over $F \in \mathcal{F}$ using an iterative, greedy procedure. At iteration $m$, assume we have a current model $F_{m-1}$. We want to find an update $b_m$ and step size $\beta_m$ that yield a better model $F_m = F_{m-1} + \beta_m b_m$. Since $\widehat{R}(F)$ depends on $F$ only through the vector of its values $(F(x_1),\dots,F(x_n)) \in \mathbb{R}^n$, a natural approach is to choose the descent direction $b_m$ to align with the negative gradient of $\widehat{R}$ with respect to these values. Consider the \textbf{gradient of the empirical risk} with respect to the model's output values:
+\[
+\frac{\partial \widehat{R}(F)}{\partial F(x_i)} \;=\; \frac{\partial \ell(y_i, f)}{\partial f}\Big|_{f = F(x_i)}~,
+\]
+for each training point $x_i$. For brevity, denote $g_{im} = \partial_{f} \ell(y_i, f)\vert_{f=F_{m-1}(x_i)}$, the gradient of the loss for example $i$ at the current model's prediction. The vector $g_m = (g_{1m}, \dots, g_{nm})$ can be seen as the \emph{functional gradient} of $\widehat{R}$ evaluated at $F_{m-1}$. If we could choose an arbitrary function to add, the steepest descent step in function space would add any function taking the value $-g_{im}$ at each $x_i$ (the negative gradient)~\cite{Friedman2001}. However, such a function may not lie in our restricted class $\mathcal{B}$. Thus, we choose $b_m \in \mathcal{B}$ that best approximates $-g_m$ on the training data.
+
+In practice, this is done by fitting $b_m$ to the \textbf{pseudo-residuals} $r_{im} := -g_{im}$ for $i=1,\dots,n$. Concretely, $b_m = b(\cdot\,; \alpha_m)$ is obtained by solving:
+\begin{equation}\label{eq:fit_residual}
+    \alpha_m \;=\; \arg\min_{\alpha} \sum_{i=1}^n \Big(r_{im} - b(x_i; \alpha)\Big)^2~,
+\end{equation}
+i.e. we find the $b \in \mathcal{B}$ that best predicts $r_{im}$ in the least-squares sense. This step is the least-squares \emph{projection} of the negative gradient vector onto the set $\{(b(x_1),\dots,b(x_n)) : b \in \mathcal{B}\}$, which need not be a linear subspace. Equivalently, $b_m$ is the \textbf{weak learner} that best approximates the true steepest descent direction.
+
+Next, we need to choose an optimal step size $\beta_m$. After adding $b_m$, the new model is $F_{m-1}+\beta b_m$. We pick $\beta_m$ by minimizing the loss in that direction:
+\begin{equation}\label{eq:line_search}
+    \beta_m \;=\; \arg\min_{\beta \in \mathbb{R}} \sum_{i=1}^n \ell\!\Big(y_i,\; F_{m-1}(x_i) + \beta\, b_m(x_i)\Big)~,
+\end{equation}
+which is a one-dimensional optimization that can often be solved in closed form or via a numerical method such as Newton--Raphson. We then set $F_m = F_{m-1} + \beta_m b_m$ and repeat.
+
+The generic \textbf{Gradient Boosting Algorithm} can be summarized as follows:
+\begin{enumerate}
+    \item Initialize $F_0(x) = \arg\min_{c}\sum_{i} \ell(y_i, c)$, the best constant model.
+    \item For $m=1$ to $M$ (number of boosting rounds):
+    \begin{enumerate}
+        \item Compute the pseudo-residuals $r_{im} = -\partial_{f} \ell(y_i, f)\vert_{f=F_{m-1}(x_i)}$ for each training sample $i$.
+        \item Fit a new base learner $b_m \in \mathcal{B}$ to the pseudo-residuals $\{r_{im}\}$ (solve \eqref{eq:fit_residual}).
+        \item Find the optimal step size $\beta_m$ by line search (solve \eqref{eq:line_search}).
+        \item Update the model: $F_m(x) = F_{m-1}(x) + \beta_m\,b_m(x)$.
+    \end{enumerate}
+\end{enumerate}
+
+\begin{remark}
+In regression with the squared-error loss written with a factor $\frac{1}{2}$ for convenience, $\ell(y,\hat{y}) = \frac{1}{2}(y-\hat{y})^2$, the pseudo-residual is $r_{im} = -( - (y_i - F_{m-1}(x_i)) ) = y_i - F_{m-1}(x_i)$, i.e. the negative gradient is exactly the usual residual. Thus gradient boosting for least-squares corresponds to sequentially fitting residuals, as in traditional stagewise least-squares. For binary classification with the logistic loss $\ell(y,\hat{y}) = \log(1+\exp(-y \hat{y}))$, the model output $F(x)$ represents the \emph{logit} (log-odds) of class $y=+1$. Differentiating,
+\[
+g_{im} = \partial_{\hat{y}} \ell(y_i,\hat{y})\big|_{\hat{y}=F_{m-1}(x_i)} = \frac{-y_i\,e^{-y_i F_{m-1}(x_i)}}{1+e^{-y_i F_{m-1}(x_i)}} = -\,\frac{y_i}{1+e^{y_i F_{m-1}(x_i)}}~.
+\]
+Let $p_i = \sigma(F_{m-1}(x_i))$, with $\sigma(z) = 1/(1+e^{-z})$, be the predicted probability of class $+1$. For $y_i=+1$, $g_{im} = -\sigma(-F_{m-1}(x_i)) = p_i - 1$; for $y_i = -1$, $g_{im} = \sigma(F_{m-1}(x_i)) = p_i$. Hence $g_{im} = p_i - \mathbf{1}\{y_i=+1\}$, the difference between the predicted probability and the observed label (a residual in probability space). Gradient boosting fits $b_m$ to these residuals, and the final score $F_M(x)$ is converted to a class probability $\sigma(F_M(x))$.
+\end{remark}
+
+The above procedure is exactly the one given by Friedman~\cite{Friedman2001}, who showed that it is a form of steepest descent. The following proposition makes the key facts precise.
+
+\begin{proposition}[Gradient Boosting as Functional Gradient Descent]\label{prop:gb}
+Assume $f \mapsto \ell(y, f)$ is differentiable for every $y$, and let $g_m \neq 0$ be the gradient vector at $F_{m-1}$.
+\begin{enumerate}
+    \item[(i)] Among all directions $u \in \mathbb{R}^n$ with $\|u\|_2 = 1$, the directional derivative $\sum_i g_{im} u_i$ of $\widehat{R}$ at $F_{m-1}$ is minimized by $u = -g_m/\|g_m\|_2$. Hence, if $\mathcal{B}$ contains a function equal to $-g_m$ on the training points, \eqref{eq:fit_residual} returns it and the update is an exact steepest descent step in function space.
+    \item[(ii)] If $\mathcal{B}$ is closed under multiplication by positive scalars (as regression trees are: scale the leaf values) and $b_m$ solves \eqref{eq:fit_residual}, then $\sum_i r_{im}\, b_m(x_i) = \sum_i b_m(x_i)^2 \ge 0$: the fitted learner is never an ascent direction.
+    \item[(iii)] If $\beta_m$ solves \eqref{eq:line_search}, then $\widehat{R}(F_m) \le \widehat{R}(F_{m-1})$, i.e. the training loss is non-increasing. Under (ii), the inequality is strict as soon as $b_m$ does not vanish on all training points.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) By the Cauchy--Schwarz inequality, $\sum_i g_{im} u_i \ge -\|g_m\|_2 \|u\|_2 = -\|g_m\|_2$, with equality if and only if $u = -g_m/\|g_m\|_2$. The steepest descent direction is therefore $-g_m$, the vector of pseudo-residuals; a learner equal to it on the data attains the minimum value $0$ in \eqref{eq:fit_residual}.
+
+(ii) For every $c > 0$, $c\,b_m \in \mathcal{B}$, so $\varphi(c) = \sum_i (r_{im} - c\, b_m(x_i))^2$ is minimized over $c \in (0,\infty)$ at the interior point $c = 1$. Hence $\varphi'(1) = -2\sum_i (r_{im} - b_m(x_i))\, b_m(x_i) = 0$, which gives $\sum_i r_{im} b_m(x_i) = \sum_i b_m(x_i)^2$.
+
+(iii) Let $\psi(\beta) = \widehat{R}(F_{m-1} + \beta b_m)$. Since $\beta = 0$ is admissible in \eqref{eq:line_search}, $\widehat{R}(F_m) = \psi(\beta_m) \le \psi(0) = \widehat{R}(F_{m-1})$. Moreover $\psi'(0) = \sum_i g_{im} b_m(x_i) = -\sum_i r_{im} b_m(x_i) = -\sum_i b_m(x_i)^2$ by (ii). If $b_m$ does not vanish on all training points, $\psi'(0) < 0$, so $\psi(\beta) < \psi(0)$ for small $\beta > 0$ and therefore $\psi(\beta_m) < \psi(0)$.
+\end{proof}
+
+Gradient boosting thus provides a flexible framework: by plugging in different loss functions $\ell$, one can derive boosting algorithms for various tasks (regression, classification, ranking, etc.) simply by computing the corresponding gradients. Classic AdaBoost is recovered as a special case~\cite{Friedman2000}: take the exponential loss $\ell(y,\hat{y})=\exp(-y \hat{y})$ and base learners that are classifiers with values in $\{-1,+1\}$. The instance weights $w_i^{(m)} = \exp(-y_i F_{m-1}(x_i))$ are the magnitudes $|g_{im}|$ of the gradients and $r_{im} = y_i w_i^{(m)}$, and since $b(x_i)^2 = 1$ the least-squares fit \eqref{eq:fit_residual} maximizes $\sum_i r_{im} b(x_i) = \sum_i w_i^{(m)} - 2\sum_i w_i^{(m)}\mathbf{1}\{y_i \ne b(x_i)\}$, which amounts to minimizing the weighted error $\mathrm{err}_m = \sum_i w_i^{(m)} \mathbf{1}\{y_i \ne b(x_i)\} / \sum_i w_i^{(m)}$. The line search \eqref{eq:line_search} then has the closed form $\beta_m = \frac{1}{2}\log\big((1-\mathrm{err}_m)/\mathrm{err}_m\big)$, which is AdaBoost's classifier weight up to a factor $2$ that does not change the sign of $F_M$.
+
+\section{Second-Order (Newton) Boosting}
+The gradient boosting algorithm described above uses only first-order (gradient) information. XGBoost and related approaches extend this by incorporating \textbf{second-order} (Hessian) information to accelerate convergence. The idea is analogous to Newton--Raphson updates in optimization, which use second derivatives to scale the step size.
+
+Rather than performing a gradient descent step in function space, Newton boosting~\cite{Nielsen2016} performs a \emph{Newton step} in function space. Concretely, at iteration $m$ we again expand the objective $\widehat{R}(F_{m-1} + b)$, but now to second order:
+\[
+\widehat{R}(F_{m-1} + b) \;\approx\; \widehat{R}(F_{m-1}) + \sum_{i=1}^n g_{im}\,b(x_i) + \frac{1}{2}\sum_{i=1}^n h_{im}\,b(x_i)^2~,
+\]
+where $g_{im} = \partial_{f} \ell(y_i,f)|_{f=F_{m-1}(x_i)}$ as before, and $h_{im} = \partial^2_{f} \ell(y_i,f)|_{f=F_{m-1}(x_i)}$ is the second derivative (Hessian) of the loss for sample $i$. We drop the constant $\widehat{R}(F_{m-1})$ and seek $b_m$ that approximately minimizes
+\begin{equation}\label{eq:second_order_obj}
+    \sum_{i=1}^n \left[ g_{im}\, b_m(x_i) + \frac{1}{2}\, h_{im}\, b_m(x_i)^2 \right]~,
+\end{equation}
+which is the second-order Taylor approximation of the change in loss due to adding $b_m$. In Newton's method for parameter optimization, one would minimize a function $J(\theta)$ with the step $\Delta \theta = - \nabla^2 J(\theta)^{-1} \nabla J(\theta)$, i.e. divide the gradient by the Hessian. Here, a similar principle applies pointwise: if $b_m$ could take any value at each data point, the minimum of \eqref{eq:second_order_obj} with respect to $b_m(x_i)$ would occur at $b_m(x_i) = -g_{im}/h_{im}$ (assuming $h_{im}>0$, as for strictly convex losses). This suggests that the update function should fit the target values $-g_{im}/h_{im}$ rather than the $-g_{im}$ used in first-order boosting.
+
+The restriction $b_m \in \mathcal{B}$ is handled exactly by completing the square. With $t_{im} := -g_{im}/h_{im}$, expanding $\frac{1}{2} h_{im}(b - t_{im})^2 = \frac{1}{2} h_{im} b^2 + g_{im} b + \frac{1}{2} g_{im}^2/h_{im}$ gives
+\begin{equation}\label{eq:complete_square}
+\sum_{i=1}^n \left[ g_{im}\, b(x_i) + \frac{1}{2}\, h_{im}\, b(x_i)^2 \right] \;=\; \frac{1}{2}\sum_{i=1}^n h_{im}\big(t_{im} - b(x_i)\big)^2 \;-\; \frac{1}{2}\sum_{i=1}^n \frac{g_{im}^2}{h_{im}}~.
+\end{equation}
+The last sum does not depend on $b$, so minimizing \eqref{eq:second_order_obj} over $\mathcal{B}$ is the same problem as a weighted least-squares fit. Newton boosting is therefore implemented by modifying the fitting procedure:
+\begin{itemize}
+    \item Each training instance $i$ is given a weight $h_{im}$ (the Hessian), reflecting the curvature of the loss at that point.
+    \item The target value for instance $i$ is set to $t_{im} = -g_{im}/h_{im}$, which is the ideal step for that instance.
+    \item We fit a base learner $b_m$ to these weighted targets by solving the weighted least-squares problem given by \eqref{eq:complete_square}:
+    \[
+       \alpha_m = \arg\min_{\alpha} \sum_{i=1}^n h_{im}\, \Big(t_{im} - b(x_i;\alpha)\Big)^2~.
+    \]
+    Intuitively, the model $b_m$ is trying to predict $-g_{im}/h_{im}$, with more emphasis on the points with large $h_{im}$, where the quadratic model is most curved and an error in the step costs the most.
+    \item Optionally, one can then choose a step size $\beta_m$ as before (though often in Newton boosting $\beta_m=1$ is used, since the second-order scaling already sets the step length).
+\end{itemize}
+
+For the squared-error loss $\frac{1}{2}(y-\hat{y})^2$, $h_{im}=1$ for every $i$, so Newton boosting reduces to standard gradient boosting. For the logistic loss, differentiating $g = -y\,\sigma(-y\hat{y})$ once more gives $h_{im} = y_i^2\, \sigma(-y_i F_{m-1}(x_i))\big(1-\sigma(-y_i F_{m-1}(x_i))\big) = p_i(1-p_i)$, the variance of the Bernoulli distribution. Newton boosting therefore down-weights very confident examples ($p_i$ close to $0$ or $1$) and scales the update by the inverse Hessian. This usually leads to faster convergence (fewer boosting rounds) than first-order boosting.
+
+\begin{remark}
+The XGBoost library uses second-order information in its tree-building algorithm~\cite{Chen2016}; this is sometimes called \emph{approximate Newton boosting}, since the Newton step is taken only within the class of trees. The Newton step $-g_{im}/h_{im}$ is unchanged when the loss is multiplied by a constant, which makes the step length insensitive to the scale of the loss, and it lengthens the step where the gradient is small but the curvature is smaller still. Conversely, when Hessians are close to zero the targets $-g_{im}/h_{im}$ can become very large, which could introduce instability. XGBoost includes safeguards against this, such as a minimum sum of Hessians per leaf (\texttt{min\_child\_weight}) and the penalty $\lambda$ introduced below.
+\end{remark}
+
+We now turn to the specifics of XGBoost, which employs both the gradient and Hessian in constructing decision tree ensembles, along with a specialized regularization term to penalize model complexity.
+
+\section{Tree Ensembles as Base Learners}
+A popular choice for $\mathcal{B}$ in boosting (and the one used by XGBoost) is the set of regression tree models (also known as CARTs). We define a regression tree formally:
+
+\begin{definition}[Regression Tree]\label{def:tree}
+A regression tree $f(x)$ with $T$ leaves is a piecewise-constant predictor that can be described by a tree structure $q(x)$ and a set of leaf weights $w = (w_1,\dots,w_T)$. The function can be written as
+\[
+f(x) = w_{q(x)}~,
+\]
+where $q: \mathcal{X} \to \{1,\dots,T\}$ maps each input $x$ to the index of a leaf, and $w_j \in \mathbb{R}$ is the prediction value associated with leaf $j$. In other words, the input space is partitioned into $T$ disjoint regions (the leaves), and $f(x)$ outputs a constant $w_j$ whenever $x$ falls into region $j$. The tree structure $q$ is defined by a set of decision rules (axis-aligned splits on features) from the root to each leaf.
+\end{definition}
+
+A tree ensemble model with $M$ trees is an additive model $F_M(x) = F_0 + \sum_{m=1}^M f_m(x)$ where each $f_m$ is a regression tree and the constant $F_0$ is the initial prediction (XGBoost's \texttt{base\_score}). Such an ensemble trained by boosting is often called \textbf{Gradient Boosted Regression Trees} (GBRT). We write
+\[
+\hat{y}_i^{\,(m)} = F_m(x_i) = F_0 + \sum_{m'=1}^{m} f_{m'}(x_i)
+\]
+for the prediction for instance $i$ after $m$ rounds. Each $f_m$ has its own structure $q_m$ and leaf weights $w^{(m)}$. The expressive power of the model grows with $M$ and with the complexity of each tree (e.g. number of leaves or depth).
+
+\subsection{Regularized Objective in XGBoost}
+While gradient boosting traditionally minimizes the empirical risk $\widehat{R}(F)$, XGBoost adds a regularization term to penalize complex models~\cite{Chen2016}: the full objective is $\sum_i \ell(y_i, \hat{y}_i) + \sum_{m} \Omega(f_m)$. When the tree $f_m$ is added, the penalties of the earlier trees are constants, so the objective at iteration $m$ is:
+\begin{equation}\label{eq:obj}
+    \mathcal{L}^{(m)} \;=\; \sum_{i=1}^n \ell\Big(y_i,\; \hat{y}_i^{\,(m-1)} + f_m(x_i)\Big) \;+\; \Omega(f_m)~,
+\end{equation}
+where $\hat{y}_i^{\,(m-1)}$ is the prediction of the existing model for instance $i$ and $\ell$ is the loss as before. Here $f_m$ is the new tree being fit. The regularizer $\Omega(f)$ is defined as:
+\begin{equation}\label{eq:omega}
+\Omega(f) \;=\; \gamma T \;+\; \frac{1}{2}\,\lambda \sum_{j=1}^{T} w_j^2~,
+\end{equation}
+for a tree $f$ with $T$ leaves and weight vector $w = (w_1,\dots,w_T)$. The parameter $\gamma \ge 0$ penalizes the number of leaves (encouraging simpler trees), and $\lambda \ge 0$ penalizes large weights (an $L_2$ regularization on leaf values). This regularized objective encourages the model to fit the data while keeping individual trees simple (with fewer leaves and smaller prediction values), which helps to prevent overfitting. If $\lambda=\gamma=0$, we recover the standard gradient boosting objective.
+
+At each boosting iteration, we want to find the tree $f_m$ that maximally reduces the objective \eqref{eq:obj}. This is still a difficult optimization because it involves choosing the structure $q(x)$ (which splits to make) and the leaf weights $w_j$. XGBoost tackles this by using the second-order approximation of the loss derived in the previous section. Expanding \eqref{eq:obj} to second order around the current predictions $\hat{y}^{(m-1)}$ yields:
+\begin{equation}\label{eq:obj_second_order}
+\mathcal{L}^{(m)} \;\approx\; \sum_{i=1}^n \Big[ \ell(y_i,\hat{y}_i^{\,(m-1)}) \;+\; g_{i}\, f_m(x_i) \;+\; \tfrac{1}{2} h_{i}\,f_m(x_i)^2 \Big] \;+\; \Omega(f_m)~,
+\end{equation}
+where, dropping the iteration index, $g_i = \partial_{\hat{y}} \ell(y_i,\hat{y})|_{\hat{y}=\hat{y}_i^{(m-1)}}$ and $h_i = \partial^2_{\hat{y}} \ell(y_i,\hat{y})|_{\hat{y}=\hat{y}_i^{(m-1)}}$. From now on we drop the constant $\sum_i \ell(y_i,\hat{y}_i^{(m-1)})$, since it does not depend on $f_m$. Define the set of instance indices that fall into leaf $j$ of the new tree as $I_j = \{\, i \mid q(x_i) = j \,\}$. If $f_m$ has $T$ leaves with weights $w_1, \dots, w_T$, then $f_m(x_i) = w_j$ for $i \in I_j$, and we can express the objective \eqref{eq:obj_second_order} as a sum over leaves:
+\begin{equation}\label{eq:obj_by_leaf}
+\mathcal{L}^{(m)} \;\approx\; \sum_{j=1}^T \Big[\, \sum_{i \in I_j} \big( g_i w_j + \tfrac{1}{2} h_i w_j^2 \big) \,+\, \tfrac{1}{2}\lambda w_j^2 \Big] \;+\; \gamma T~,
+\end{equation}
+where we grouped the instances by leaf and included the $\lambda$ regularization term. Pulling $w_j$, which is constant for all $i$ in leaf $j$, outside the inner sums:
+\[
+\sum_{i \in I_j} g_i\, w_j + \frac{1}{2}\sum_{i\in I_j} h_i\, w_j^2 + \frac{1}{2}\lambda w_j^2 \;=\; w_j \underbrace{\sum_{i\in I_j} g_i}_{G_j} \;+\; \frac{1}{2} \Big(\underbrace{\sum_{i\in I_j} h_i}_{H_j} + \lambda\Big) w_j^2~,
+\]
+where we denote $G_j = \sum_{i\in I_j} g_i$ and $H_j = \sum_{i\in I_j} h_i$. Thus
+\begin{equation}\label{eq:obj_leaf_sum}
+\mathcal{L}^{(m)} \;\approx\; \sum_{j=1}^T \Big[\, G_j w_j + \frac{1}{2}(H_j + \lambda) w_j^2 \,\Big] + \gamma T~,
+\end{equation}
+for a given fixed tree structure $q(\cdot)$.
+
+We can now solve for the optimal leaf weights $w_j$ that minimize this expression. The leaves are decoupled in \eqref{eq:obj_leaf_sum} (the term $\gamma T$ depends only on the structure), so minimizing with respect to each $w_j$ separately is optimal, and each term is a quadratic in $w_j$. Setting the derivative $\partial \mathcal{L}^{(m)}/\partial w_j$ to zero:
+\[
+G_j + (H_j + \lambda) w_j \;=\; 0 \qquad \implies \qquad w_j^* \;=\; -\,\frac{G_j}{\,H_j + \lambda\,}~,
+\]
+provided $H_j + \lambda > 0$. For a convex loss each $h_i \ge 0$, hence $H_j \ge 0$, and the condition holds whenever $\lambda > 0$, or when $\lambda = 0$ and the loss is strictly convex ($h_i > 0$). This gives the optimal value for the leaf weight:
+\begin{lemma}[Optimal Leaf Weight]\label{lem:optimal_weight}
+For a given tree structure (fixed assignments $I_1,\dots,I_T$ of training instances to $T$ leaves) with $H_j + \lambda > 0$, the weight $w_j$ that minimizes the objective \eqref{eq:obj_leaf_sum} for leaf $j$ is
+\[
+w_j^* \;=\; -\,\frac{\sum_{i \in I_j} g_i}{\sum_{i \in I_j} h_i \;+\; \lambda}~.
+\]
+Plugging $w_j^*$ into \eqref{eq:obj_leaf_sum} yields the minimal contribution of leaf $j$ to the objective:
+\[
+\sum_{i\in I_j} \Big(g_i w_j^* + \frac{1}{2} h_i (w_j^*)^2\Big) + \frac{1}{2}\lambda (w_j^*)^2 \;=\; -\,\frac{1}{2}\,\frac{(\sum_{i\in I_j} g_i)^2}{\sum_{i\in I_j} h_i + \lambda}~,
+\]
+a non-positive quantity, since the minimum over $w_j$ is at most the value $0$ taken at $w_j = 0$.
+\end{lemma}
+\begin{proof}
+Taking $\partial \mathcal{L}^{(m)}/\partial w_j = G_j + (H_j+\lambda)w_j$ and setting it to zero gives the stated $w_j^*$. The second derivative with respect to $w_j$ is $H_j+\lambda > 0$, so the quadratic is strictly convex and this stationary point is its unique minimum. Substituting $w_j^*$ back:
+\[
+G_j w_j^* + \frac{1}{2}(H_j+\lambda){w_j^*}^2 = -\frac{G_j^2}{H_j+\lambda} + \frac{1}{2}(H_j+\lambda)\frac{G_j^2}{(H_j+\lambda)^2} = -\frac{1}{2}\frac{G_j^2}{H_j+\lambda}~. \qedhere
+\]
+\end{proof}
+
+Lemma~\ref{lem:optimal_weight} allows us to evaluate, for a given candidate tree structure, the best achievable objective value (under the quadratic approximation) and thus the improvement over not adding that tree. In particular, the overall objective (ignoring constants) for the optimal weights is:
+\begin{equation}\label{eq:optimal_obj_val}
+\mathcal{L}^{(m)}(q) \;=\; -\frac{1}{2}\sum_{j=1}^T \frac{G_j^2}{H_j + \lambda} \;+\; \gamma T~,
+\end{equation}
+for a tree with structure $q(x)$ (with $T$ leaves and per-leaf sums $G_j, H_j$). This score plays the role of the impurity measure of classical decision trees, but is derived from the loss being optimized.
+
+The training of the tree now reduces to finding the structure $q(x)$ that minimizes \eqref{eq:optimal_obj_val}. Because splitting a leaf increases $T$ by 1 (incurring a $\gamma$ cost) but can reduce the sum of the $-\frac{G_j^2}{H_j+\lambda}$ terms, we evaluate candidate splits by their \textbf{gain}: the reduction in the objective \eqref{eq:optimal_obj_val} if the split is performed. Suppose a leaf covers data indices $I$ with aggregate sums $G = \sum_{i\in I} g_i$ and $H = \sum_{i\in I} h_i$. Consider splitting this leaf into a left child and a right child with instance sets $I_L$ and $I_R$, and corresponding sums $G_L, H_L$ and $G_R, H_R$ (so $G = G_L + G_R$, $H = H_L + H_R$). Using \eqref{eq:optimal_obj_val}, the objective before splitting (for that node) is $-\frac{1}{2}\frac{G^2}{H+\lambda} + \gamma\cdot 1$, and after splitting it becomes $-\frac{1}{2}\Big(\frac{G_L^2}{H_L+\lambda} + \frac{G_R^2}{H_R+\lambda}\Big) + \gamma\cdot 2$. The \textbf{gain} from making this split is defined as the reduction in objective:
+\begin{equation}\label{eq:gain}
+\mathrm{Gain} \;=\; \frac{1}{2}\Bigg(\frac{G_L^2}{H_L+\lambda} + \frac{G_R^2}{H_R+\lambda} - \frac{G^2}{H+\lambda}\Bigg) \;-\; \gamma~.
+\end{equation}
+\begin{proposition}[Split Decision]\label{prop:split}
+The quantity \eqref{eq:gain} is the improvement in the approximate objective due to the split. If $\mathrm{Gain} > 0$, the split leads to a lower objective and is worth making; if $\mathrm{Gain} \le 0$, the split should not be made, since it would make the objective worse, or no better, once the $\gamma$ penalty is counted.
+\end{proposition}
+\begin{proof}
+The gain is obtained by subtracting the post-split optimal objective from the pre-split objective for that node, all other leaves being unchanged:
+\[
+\mathrm{Gain} = \Big(-\frac{1}{2}\frac{G^2}{H+\lambda} + \gamma\Big) \;-\; \Big(-\frac{1}{2}\frac{G_L^2}{H_L+\lambda} - \frac{1}{2}\frac{G_R^2}{H_R+\lambda} + \gamma\cdot 2\Big)~,
+\]
+which simplifies to \eqref{eq:gain}. If this quantity is positive, the split decreases the objective by that amount. If it is negative or zero, the objective would increase or remain the same after the split, so splitting is not beneficial.
+\end{proof}
+
+\begin{remark}
+For $\lambda = 0$ (and $H_L, H_R > 0$), the bracket in \eqref{eq:gain} is non-negative: the Cauchy--Schwarz inequality in Engel form, $\frac{a^2}{c} + \frac{b^2}{d} \ge \frac{(a+b)^2}{c+d}$ for $c, d > 0$, applied with $a = G_L$, $b = G_R$, $c = H_L$, $d = H_R$, gives $\frac{G_L^2}{H_L} + \frac{G_R^2}{H_R} \ge \frac{G^2}{H}$. Every split then lowers the quadratic loss and $\gamma$ alone decides whether it is worth a leaf; this is why XGBoost names $\gamma$ \texttt{min\_split\_loss}, the ``minimum loss reduction required to make a further partition on a leaf node of the tree''. For $\lambda > 0$ the bracket can be negative, because each child pays its own ridge penalty: with $G_L = G_R = 1$, $H_L = H_R = 0$ and $\lambda = 1$, it equals $1 + 1 - 4 = -2$.
+\end{remark}
+
+The training of a tree in XGBoost proceeds by starting from a single leaf and greedily choosing splits that maximize $\mathrm{Gain}$. At each leaf (node), the algorithm enumerates candidate splits (over all features and threshold values) and computes the resulting $G_L, H_L, G_R, H_R$ to evaluate \eqref{eq:gain}. The best split is taken, and the process recursively continues for the two new leaves until a stopping criterion is reached (e.g. maximum tree depth $d_{\max}$, or no admissible split). In the XGBoost implementation, trees are grown this way up to \texttt{max\_depth}, and the \texttt{prune} updater then ``prunes the splits where loss $<$ \texttt{min\_split\_loss} (or \texttt{gamma})''; pruning bottom-up keeps a split with a small gain when a split below it has a large one. By using the second-order statistics ($G,H$) and the formula \eqref{eq:gain}, this greedy splitting efficiently yields a tree that approximately optimizes the overall regularized objective.
+
+\subsection{Algorithmic Details: Split Finding and Approximate Quantiles}
+To implement the above procedure, one needs to quickly compute the best split among possibly many candidate thresholds for each feature. The exact greedy method sorts the training instances by feature value and then scans the sorted list once, accumulating $G_L, H_L$ (and $G_R = G - G_L$, $H_R = H - H_L$) as it moves through the data. Sorting costs $O(n \log n)$ per feature; XGBoost sorts each feature once before training and stores the result in compressed column blocks, so that every later split search is a linear scan~\cite[\S 4.1]{Chen2016}. The method is feasible for moderate $n$ but can be slow for very large data.
+
+XGBoost introduces a speed-up by using an \textbf{approximate splitting} method based on a \emph{weighted quantile sketch}~\cite[\S 3.3]{Chen2016}. The idea is to limit the number of candidate split points by summarizing the distribution of feature values. For each feature, a quantile sketch proposes split thresholds at chosen percentiles of the data distribution. This sketch is \emph{weighted}, and the weight of instance $i$ is its Hessian $h_i$ (times any user-defined observation weight). The reason is equation \eqref{eq:complete_square}: up to a constant, the objective is $\sum_i \frac{1}{2} h_i\big(f_m(x_i) + g_i/h_i\big)^2 + \Omega(f_m)$, a squared error weighted by $h_i$. The candidates $s_{k,1} < s_{k,2} < \dots$ of feature $k$ are chosen so that each interval $[s_{k,l}, s_{k,l+1})$ holds at most a fraction $\varepsilon$ of the total Hessian weight, which yields about $1/\varepsilon$ candidates; the sketch provably meets this $\varepsilon$-approximation of the weighted ranks. Because quantile summaries can be merged and pruned, XGBoost can build them over external-memory and distributed data by merging the summaries of different chunks, drastically reducing communication and memory costs.
+
+Another practical optimization in XGBoost is handling \textbf{sparse features} efficiently (features with many missing or zero values) by sending the missing values of each split to a learned default direction, the one that yields the larger gain: all missing instances are assigned to one side and the gain is computed, then to the other side, and the better option is kept (Remark on missing values in Section~\ref{sec:practice}).
+
+\section{Gradient vs. Newton Boosting: A Theoretical Contrast}
+It is instructive to compare the first-order (gradient) boosting and second-order (Newton) boosting formulations. Both aim to minimize the same underlying objective, but they take different approaches to choosing the step at each iteration:
+\begin{itemize}
+    \item \textbf{Gradient Boosting} uses the negative gradient as the direction for the new additive function. It performs \emph{steepest descent} in function space, which is a robust approach even when the curvature of the loss varies. However, it may require many small steps (with a small learning rate $\eta$, Definition~\ref{def:eta}) when the gradient does not point directly toward the optimum.
+    \item \textbf{Newton Boosting} incorporates curvature (second derivative) information to adjust the step. The pointwise Newton step $-g_i/h_i$ is inversely proportional to the curvature $h_i$: where the slope of the loss changes quickly (large $h_i$) the step is short, and in flat regions (small $h_i$) it is long. This often leads to faster convergence, as it approximates the Newton--Raphson update, which converges quadratically near a minimizer where the Hessian is positive definite and Lipschitz continuous.
+\end{itemize}
+
+From a theoretical optimization perspective, Newton boosting performs an approximate second-order optimization in function space. It can be seen as computing a quasi-Newton direction by scaling the gradient by the inverse of a diagonal Hessian (one curvature value per data point; for losses of the form $\sum_i \ell(y_i, F(x_i))$ the Hessian in function space is exactly diagonal). Consequently, Newton boosting can reach the vicinity of the optimum in fewer iterations than gradient boosting. Friedman, Hastie and Tibshirani's LogitBoost~\cite{Friedman2000} already fits each base learner by a Newton step on the logistic log-likelihood, with weights $p_i(1-p_i)$ and working responses $-g_i/h_i$, and showed its benefits for classification.
+
+On the other hand, gradient boosting has advantages in situations where the Hessian may be unreliable (for example, if the Hessian is zero or very small for some samples, which might cause Newton steps to explode). Gradient boosting with a small learning rate can be more robust, and combined with subsampling it becomes a form of stochastic gradient descent in function space~\cite{Friedman2002}. Both variants are available inside XGBoost: a user-defined objective supplies $g_i$ and $h_i$, and setting $h_i = 1$ for every $i$ turns the leaf weights and split gains above into those of first-order gradient boosting with $L_2$-penalized leaves.
+
+In summary, Newton boosting tends to be more computationally involved per iteration (due to calculating second derivatives and doing weighted fits) but can yield a better model with fewer trees. Gradient boosting is lighter per iteration and may generalize better in some cases due to the regularizing effect of small steps. XGBoost's success is partly due to leveraging second-order information for efficiency, while also using regularization and shrinkage to maintain generalization.
+
+\section{Shrinkage, Sampling and Practical Extensions}\label{sec:practice}
+
+\begin{definition}[Learning Rate]\label{def:eta}
+In XGBoost and other gradient boosting algorithms, the \emph{learning rate} $\eta$ (also called \emph{shrinkage}, \texttt{eta} in XGBoost) is a multiplicative scaling factor ($0<\eta\le 1$) applied to the newly added tree's weights before it is appended to the ensemble:
+\[
+F_{m}(x) \;=\; F_{m-1}(x) \;+\; \eta \, f_m(x)~.
+\]
+By reducing $\eta$, each individual tree has a smaller influence, so more trees (boosting iterations) are needed to achieve the same training loss reduction.
+\end{definition}
+
+\begin{proposition}[Shrinkage Keeps a Fraction $\eta$ of the Decrease]\label{prop:shrinkage}
+Assume $f \mapsto \ell(y,f)$ is convex for every $y$, and let $\beta_m$ solve the line search \eqref{eq:line_search} along $b_m$. Then for every $\eta \in (0,1]$,
+\[
+\widehat{R}(F_{m-1}) - \widehat{R}(F_{m-1} + \eta\,\beta_m b_m) \;\ge\; \eta\,\Big(\widehat{R}(F_{m-1}) - \widehat{R}(F_{m-1} + \beta_m b_m)\Big) \;\ge\; 0~.
+\]
+The shrunk update therefore keeps the training loss non-increasing and achieves at least a fraction $\eta$ of the decrease of the full step. The same holds for XGBoost's step $\eta\, w^*$ on the quadratic model \eqref{eq:obj_leaf_sum}.
+\end{proposition}
+\begin{proof}
+The function $\psi(\beta) = \widehat{R}(F_{m-1} + \beta b_m)$ is convex, as a sum of convex functions of $\beta$. Since $\eta\beta_m = (1-\eta)\cdot 0 + \eta \cdot \beta_m$, convexity gives $\psi(\eta\beta_m) \le (1-\eta)\psi(0) + \eta\,\psi(\beta_m)$, i.e. $\psi(0) - \psi(\eta\beta_m) \ge \eta\,(\psi(0) - \psi(\beta_m))$, and $\psi(0) - \psi(\beta_m) \ge 0$ by Proposition~\ref{prop:gb}(iii). The quadratic model \eqref{eq:obj_leaf_sum} is convex in $w$ when every $H_j + \lambda > 0$, and its value at $w = 0$ is $\gamma T$, so the same argument applies to $\eta\, w^*$.
+\end{proof}
+
+A smaller $\eta$ thus slows each step by at most a factor $\eta$ and never reverses it. As long as the number of rounds $M$ is increased accordingly, a smaller $\eta$ can reach the same training loss. Zhang and Yu~\cite{ZhangYu2005} prove that the greedy optimization of boosting converges to the infimum of the empirical loss over the linear span of the base learners, and their analysis shows the importance of restricting the step sizes.
+
+\begin{remark}\label{rem:shrinkage-biasvar}
+Shrinkage can be viewed as controlling the bias-variance trade-off. A small learning rate $\eta$ makes the fit progress in many small steps, close to a continuous descent path in function space, which tends to lower variance at the expense of higher bias for a fixed $M$. Increasing $M$ can then reduce bias. Empirically, shrinkage markedly improves generalization, provided $M$ is large enough to allow convergence: Friedman~\cite{Friedman2001} reports that small values ($\eta \le 0.1$) give much lower test error than $\eta = 1$.
+\end{remark}
+
+\begin{remark}\label{rem:subsample}
+The stochastic subsampling of rows (\texttt{subsample}) and columns (\texttt{colsample\_bytree}) in XGBoost serves a similar role to bagging (bootstrap aggregating) in random forests and dropout in neural networks: it decorrelates the model's components~\cite{Friedman2002}. By introducing randomness, the model's variance is reduced, often leading to better generalization. Furthermore, subsampling reduces computational load (each tree sees fewer data points and/or features), which can significantly speed up training.
+\end{remark}
+
+\begin{remark}\label{rem:earlystop}
+Early stopping is a form of model selection and regularization: it chooses the number of trees $M$ that yields the best validation performance, rather than training indefinitely. In XGBoost, training stops once the validation metric has not improved for a given number of rounds (\texttt{early\_stopping\_rounds}), and the iteration $M^*$ with the best validation loss among those trained is kept as the final model. This guards against overfitting by halting before the model complexity ($M$ trees) becomes too large.
+\end{remark}
+
+\begin{remark}\label{rem:histogram-trick}
+Histogram-based implementations of boosted trees, such as XGBoost with the option \texttt{tree\_method} set to \texttt{hist}, employ a useful optimization: when a node is split, instead of building the gradient histograms of both children from scratch, one reuses the parent node's histogram~\cite{Ke2017}. If $\mathrm{Hist}^{(\mathrm{parent})}$ is the histogram of gradient and Hessian sums for a feature in the parent node, and $\mathrm{Hist}^{(\mathrm{left})}$ is computed for the left child, then the histogram of the right child is given by the element-wise subtraction
+\[
+\mathrm{Hist}^{(\mathrm{right})} \;=\; \mathrm{Hist}^{(\mathrm{parent})} \;-\; \mathrm{Hist}^{(\mathrm{left})}.
+\]
+This ``subtraction trick'' nearly halves the computation per split, since only one child's histogram, that of the child with fewer instances, needs to be calculated explicitly.
+\end{remark}
+
+\begin{remark}\label{rem:sparse-default}
+XGBoost learns a default direction for missing values at each split~\cite[\S 3.4]{Chen2016}. When evaluating a split on feature $k$, it computes the gain assuming the missing entries go left and assuming they go right, then picks the direction that yields the higher gain. Formally, let $G_L,H_L$ and $G_R,H_R$ be the gradient and Hessian sums of the left and right children over the instances where feature $k$ is present, $G_\varnothing, H_\varnothing$ the sums over the instances where it is missing, and $G = G_L + G_R + G_\varnothing$, $H = H_L + H_R + H_\varnothing$ the sums over all instances of the node. The two candidate gains are
+\[
+\begin{aligned}
+\mathrm{Gain}_{\leftarrow} &= \frac{1}{2}\Bigl(\frac{(G_L+G_\varnothing)^2}{H_L+H_\varnothing+\lambda} + \frac{G_R^2}{H_R+\lambda} - \frac{G^2}{H+\lambda}\Bigr) - \gamma,\\
+\mathrm{Gain}_{\rightarrow} &= \frac{1}{2}\Bigl(\frac{G_L^2}{H_L+\lambda} + \frac{(G_R+G_\varnothing)^2}{H_R+H_\varnothing+\lambda} - \frac{G^2}{H+\lambda}\Bigr) - \gamma,
+\end{aligned}
+\]
+and the missing entries are assigned to the branch with the larger gain, effectively treating ``missing'' as a separate category with its own learned routing. The cost of the search is linear in the number of non-missing entries.
+\end{remark}
+
+\begin{definition}[SHAP Values]\label{def:shap}
+Let $f$ be a model (such as the XGBoost ensemble) with $p$ features, $P = \{1,\dots,p\}$, and for an input $x$ and a subset $S \subseteq P$ let $v_x(S) = \mathbb{E}[f(X) \mid X_S = x_S]$ be the expected prediction when only the features in $S$ are known, so that $v_x(\varnothing) = \mathbb{E}[f(X)]$ and $v_x(P) = f(x)$. The \emph{SHAP value} of feature $k$ at $x$~\cite{LundbergLee2017} is its Shapley value in this game:
+\[
+\phi_k(x) \;=\; \sum_{S \subseteq P \setminus \{k\}} \frac{|S|!\,(p-|S|-1)!}{p!}\,\Big[v_x(S \cup \{k\}) - v_x(S)\Big]~.
+\]
+In plain terms, $\phi_k(x)$ is the average contribution of feature $k$ to the prediction for $x$ across all possible feature combinations. A positive $\phi_k(x)$ means feature $k$ increased the prediction relative to the baseline $\mathbb{E}[f(X)]$, and a negative value means it decreased it.
+\end{definition}
+
+\begin{proposition}[Additivity of SHAP Values]\label{prop:shap}
+For every input $x$, $\displaystyle f(x) - \mathbb{E}[f(X)] = \sum_{k=1}^p \phi_k(x)$.
+\end{proposition}
+\begin{proof}
+Draw an ordering $\pi$ of the $p$ features uniformly at random and let $S_k^\pi$ be the set of features preceding $k$. For a set $S$ not containing $k$, $\Pr(S_k^\pi = S) = |S|!\,(p-|S|-1)!/p!$, since the features of $S$ fill the first $|S|$ positions in any order, $k$ comes next, and the others follow in any order. Hence $\phi_k(x) = \mathbb{E}_\pi\big[v_x(S_k^\pi \cup \{k\}) - v_x(S_k^\pi)\big]$. For a fixed ordering, the sum over $k$ of these marginal contributions telescopes to $v_x(P) - v_x(\varnothing)$; taking expectations gives $\sum_k \phi_k(x) = f(x) - \mathbb{E}[f(X)]$.
+\end{proof}
+
+\begin{remark}\label{rem:shap-vs-gain}
+While traditional feature-importance metrics (such as total split gain) provide a global measure of a feature's usefulness, SHAP values give a local, instance-level attribution. For a given feature, its mean absolute SHAP value over all instances quantifies global importance, but SHAP can also reveal how a feature contributes differently to each prediction. Besides additivity (Proposition~\ref{prop:shap}), SHAP values satisfy \emph{consistency}~\cite{LundbergLee2017}: if a model changes so that the marginal contribution $v_x(S\cup\{k\}) - v_x(S)$ of feature $k$ increases or stays the same for every $S$, then $\phi_k(x)$ does not decrease. For tree ensembles, TreeSHAP computes these values exactly in polynomial time~\cite{Lundberg2020}; XGBoost exposes it through \texttt{predict(..., pred\_contribs=True)}.
+\end{remark}
+
+\begin{definition}[Monotonicity Constraint]\label{def:monotonic}
+Let $f(x)$ be the predicted model output. We say $f$ is \emph{monotonic increasing} in feature $k$ if for any two input vectors $x, x'$ that are identical except $x_k < x'_k$, it holds that
+\[
+f(x) \;\le\; f(x').
+\]
+Similarly, $f$ is \emph{monotonic decreasing} in feature $k$ if $x_k < x'_k$ implies
+\[
+f(x) \;\ge\; f(x').
+\]
+XGBoost enforces these constraints tree by tree. When a split on a constrained feature $k$ is evaluated, the two child weights are clipped to bounds inherited from the ancestors, a split whose left and right weights are in the wrong order is discarded, and the midpoint of the two weights becomes an upper bound for one subtree and a lower bound for the other. Every leaf reached by increasing $x_k$ thus has a weight at least as large (for an increasing constraint), each tree is monotonic in $x_k$, and so is their sum. A value of $1$ in \texttt{monotone\_constraints} enforces a non-decreasing $f$ in that feature, and $-1$ a non-increasing one.
+\end{definition}
+
+\section*{Conclusion}
+We have presented a comprehensive mathematical framework for gradient boosting and its extension in XGBoost. Starting from the functional optimization perspective, we derived the gradient boosting algorithm as a steepest descent procedure in function space, for both regression and classification, and proved that its training loss is non-increasing. We then explored Newton (second-order) boosting, showing how including Hessian information leads to the weighted least-squares fits employed by XGBoost. We defined regression trees as base learners and developed XGBoost's regularized objective, deriving the optimal leaf weights and the split gain formula with complete proofs. Finally, we discussed the algorithmic enhancements (greedy splitting, weighted quantile sketches, sparsity-aware splits, histogram subtraction) that allow XGBoost to scale and perform remarkably well in practice, together with shrinkage, for which we proved that each step keeps a fraction $\eta$ of the decrease, subsampling, early stopping, SHAP attributions and monotonicity constraints.
+
+\begin{thebibliography}{9}
+\bibitem{Friedman2001} Friedman, J. H. (2001). ``Greedy function approximation: a gradient boosting machine.'' \emph{Annals of Statistics}, \textbf{29}(5), 1189--1232.
+\bibitem{Friedman2000} Friedman, J. H., Hastie, T., \& Tibshirani, R. (2000). ``Additive logistic regression: a statistical view of boosting.'' \emph{Annals of Statistics}, \textbf{28}(2), 337--407.
+\bibitem{Friedman2002} Friedman, J. H. (2002). ``Stochastic gradient boosting.'' \emph{Computational Statistics \& Data Analysis}, \textbf{38}(4), 367--378.
+\bibitem{Chen2016} Chen, T., \& Guestrin, C. (2016). ``XGBoost: A Scalable Tree Boosting System.'' In \emph{Proc. 22nd ACM SIGKDD Conference}, pp. 785--794.
+\bibitem{Nielsen2016} Nielsen, D. (2016). ``Tree Boosting with XGBoost: Why Does XGBoost Win `Every' Machine Learning Competition?'' Master's thesis, NTNU.
+\bibitem{ZhangYu2005} Zhang, T., \& Yu, B. (2005). ``Boosting with early stopping: Convergence and consistency.'' \emph{Annals of Statistics}, \textbf{33}(4), 1538--1579.
+\bibitem{Ke2017} Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., \& Liu, T.-Y. (2017). ``LightGBM: A Highly Efficient Gradient Boosting Decision Tree.'' In \emph{Advances in Neural Information Processing Systems 30}, pp. 3146--3154.
+\bibitem{LundbergLee2017} Lundberg, S. M., \& Lee, S.-I. (2017). ``A Unified Approach to Interpreting Model Predictions.'' In \emph{Advances in Neural Information Processing Systems 30}, pp. 4765--4774.
+\bibitem{Lundberg2020} Lundberg, S. M., Erion, G., Chen, H., DeGrave, A., Prutkin, J. M., Nair, B., Katz, R., Himmelfarb, J., Bansal, N., \& Lee, S.-I. (2020). ``From local explanations to global understanding with explainable AI for trees.'' \emph{Nature Machine Intelligence}, \textbf{2}(1), 56--67.
+\end{thebibliography}
+
+\end{document}

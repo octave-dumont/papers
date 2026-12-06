@@ -1,0 +1,39 @@
+\documentclass[11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{hmargin=2.5cm,vmargin=2.2cm}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{hyperref}
+\hypersetup{hidelinks,pdftitle={Closed forms of the series sum sin(nx)/n and sum cos(nx)/n},pdfauthor={Octave Dumont}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\pa}[1]{\left(#1\right)}
+\DeclareMathOperator{\Log}{Log}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+
+\title{Closed forms of the series $\displaystyle\sum_{n\geq1}\frac{\sin(nx)}{n}$ and $\displaystyle\sum_{n\geq1}\frac{\cos(nx)}{n}$\\ through an integral representation}
+\author{Octave Dumont}
+\date{September 2024}
+
+\begin{document}
+\maketitle
+
+\input{topic}
+
+\end{document}
